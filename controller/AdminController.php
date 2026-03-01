@@ -551,7 +551,7 @@ class AdminController
                 break;
                 
             case 'tahunan':
-                $data = $laporanModel->getYearly((int)$tahun);
+                $data = $laporanModel->getYearlyDetail((int)$tahun);
                 $stats = $laporanModel->getYearlyStats((int)$tahun);
                 break;
         }
@@ -609,6 +609,7 @@ class AdminController
         
         // Fetch data berdasarkan periode
         $data = [];
+        $summaryData = [];
         $stats = [];
         $filename = '';
         
@@ -635,7 +636,8 @@ class AdminController
                 break;
                 
             case 'tahunan':
-                $data = $laporanModel->getYearly((int)$tahun);
+                $data = $laporanModel->getYearlyDetail((int)$tahun);
+                $summaryData = $laporanModel->getYearly((int)$tahun);
                 $stats = $laporanModel->getYearlyStats((int)$tahun);
                 $filename = 'Laporan_Tahunan_' . $tahun . '.csv';
                 break;
@@ -665,6 +667,7 @@ class AdminController
                 fputcsv($output, ['LAPORAN HARIAN - ' . date('d/m/Y', strtotime($tanggal))]);
                 fputcsv($output, ['Total Booking', $stats['total_booking'] ?? 0]);
                 fputcsv($output, ['Total Durasi (menit)', $stats['total_durasi'] ?? 0]);
+                fputcsv($output, ['Rata-rata Durasi (menit)', round($stats['rata_rata_durasi'] ?? 0, 2)]);
                 fputcsv($output, ['Booking Selesai', $stats['booking_selesai'] ?? 0]);
                 fputcsv($output, ['Booking Batal', $stats['booking_batal'] ?? 0]);
                 fputcsv($output, []);
@@ -754,18 +757,56 @@ class AdminController
                 fputcsv($output, ['Rata-rata Durasi (menit)', round($stats['rata_rata_durasi'] ?? 0, 2)]);
                 fputcsv($output, []);
                 
-                // Header tabel
+                // Header tabel ringkasan bulanan
+                fputcsv($output, ['RINGKASAN BULANAN']);
                 fputcsv($output, ['No', 'Bulan', 'Total Booking', 'Total Durasi (menit)']);
                 
                 // Data rows
                 $no = 1;
                 $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-                foreach ($data as $row) {
+                $yearlyDataByMonth = [];
+                foreach ($summaryData as $row) {
+                    $monthNumber = (int)($row['bulan'] ?? 0);
+                    if ($monthNumber >= 1 && $monthNumber <= 12) {
+                        $yearlyDataByMonth[$monthNumber] = $row;
+                    }
+                }
+
+                // Selalu tampilkan 12 bulan (Jan-Dec), bulan tanpa data diisi kosong
+                $emptyPlaceholder = '';
+                for ($month = 1; $month <= 12; $month++) {
+                    $monthData = $yearlyDataByMonth[$month] ?? null;
+                    $jumlahBooking = $monthData['jumlah_booking'] ?? $emptyPlaceholder;
+                    $totalDurasi = $monthData['total_durasi'] ?? $emptyPlaceholder;
+
                     fputcsv($output, [
                         $no++,
-                        $namaBulan[$row['bulan']] ?? 'Bulan ' . $row['bulan'],
-                        $row['jumlah_booking'],
-                        $row['total_durasi']
+                        $namaBulan[$month] ?? 'Bulan ' . $month,
+                        $jumlahBooking,
+                        $totalDurasi
+                    ]);
+                }
+
+                fputcsv($output, []);
+                fputcsv($output, ['DETAIL RECORD BOOKING TAHUNAN']);
+                fputcsv($output, ['No', 'Tanggal', 'Ruangan', 'Waktu Booking', 'Nama Peminjam', 'Status', 'Durasi (menit)']);
+
+                if (empty($data)) {
+                    fputcsv($output, ['-', '-', '-', '-', '-', '-', '-']);
+                    break;
+                }
+
+                $no = 1;
+                foreach ($data as $row) {
+                    $waktu = date('H:i', strtotime($row['waktu_mulai'])) . ' - ' . date('H:i', strtotime($row['waktu_selesai']));
+                    fputcsv($output, [
+                        $no++,
+                        date('d/m/Y', strtotime($row['tanggal_schedule'])),
+                        $row['nama_ruangan'] ?? '-',
+                        $waktu,
+                        $row['nama_peminjam'] ?? '-',
+                        $row['nama_status'] ?? '-',
+                        $row['durasi_penggunaan'] ?? 0
                     ]);
                 }
                 break;

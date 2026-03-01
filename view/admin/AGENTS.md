@@ -1,15 +1,18 @@
 ## Overview
-Folder `admin` contains server-side admin interface files, primarily PHP pages for operational management workflows. Based on the provided file set, it appears to cover booking operations, room management, reporting, member administration, dashboard access, and configuration pages. The structure suggests a page-oriented architecture where each file represents a specific admin function area. This folder likely serves as the main control surface for admin and super-admin tasks within the broader application.
+Folder `admin` contains server-rendered PHP views for admin and super-admin operational workflows. Pages in this folder cover room management, booking monitoring, reporting, member administration, external booking, and system settings. Each file maps to a feature surface in `AdminController` and is usually paired with feature JS/CSS assets.
 
 ## Key Components
-- **booking_external.php**: Admin page for handling external booking-related operations. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It appears to be part of the booking management flow in the admin module.
-- **booking_list.php**: Admin page for listing booking records. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It likely acts as the central view for booking data review and actions.
-- **dashboard.php**: Main admin dashboard entry page. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It likely aggregates high-level admin information and navigation.
-- **fitur admin dan super admin**: File related to admin and super-admin feature scope. No code body or file type details were provided here, so specific functions/classes/exports cannot be confirmed from context. It appears to document or define role-based feature boundaries.
-- **kelola_ruangan.php**: Admin page for room management. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It likely supports create/update/delete and oversight workflows for rooms.
-- **laporan.php**: Admin reporting page. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It likely handles report generation or report display for operational data.
-- **member_list.php**: Admin page for listing member/user records. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It likely supports user/member administration tasks.
-- **pengaturan.php**: Admin settings/configuration page. No code body was provided here, so specific functions/classes/exports cannot be confirmed from context. It likely manages system or module-level settings accessible to admins.
+- **booking_external.php**: Admin page for external booking input and listing.
+- **booking_list.php**: Admin page for booking list, filters, and booking check-in workflows.
+- **dashboard.php**: Main admin dashboard entry page and feature navigation surface.
+- **fitur admin dan super admin**: Role-scope file describing admin vs super-admin feature boundaries.
+- **kelola_ruangan.php**: Admin CRUD interface for room management.
+- **laporan.php**: Admin reporting page with four period tabs (`harian`, `mingguan`, `bulanan`, `tahunan`), each with period-specific filter controls and download action. Current behavior:
+  - statistics cards follow design with 2 metrics (Total Booking + Ruangan Paling Sering Dibooking)
+  - yearly table is synchronized to record-level booking detail (Tanggal, Ruangan, Waktu, Peminjam, Status), aligned with yearly detail export
+  - tab interactions and filter reload handled by `assets/js/laporan.js`, tab visibility/active state supported by `assets/css/laporan.css`
+- **member_list.php**: Admin page for user/admin member management and pagination.
+- **pengaturan.php**: Super-admin settings page for operational configuration.
 
 ---
 

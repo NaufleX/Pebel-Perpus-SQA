@@ -310,6 +310,7 @@ function formatDuration($minutes) {
         return "{$mins} Menit";
     }
 }
+
 ?>
 
 <title>Laporan Peminjaman - Admin Dashboard</title>
@@ -380,7 +381,7 @@ function formatDuration($minutes) {
                         </div>
                         <div>
                             <p class="text-sm text-slate-500 font-medium">Ruangan Paling Sering Dibooking</p>
-                            <p class="text-2xl font-bold text-slate-800"><?= $mostBookedRoom ?></p>
+                            <p class="text-2xl font-bold text-slate-800"><?= htmlspecialchars($mostBookedRoom) ?></p>
                         </div>
                     </div>
                 </div>
@@ -489,7 +490,7 @@ function formatDuration($minutes) {
                         </div>
                         <div>
                             <p class="text-sm text-slate-500 font-medium">Ruangan Paling Sering Dibooking</p>
-                            <p class="text-2xl font-bold text-slate-800"><?= $mostBookedRoom ?></p>
+                            <p class="text-2xl font-bold text-slate-800"><?= htmlspecialchars($mostBookedRoom) ?></p>
                         </div>
                     </div>
                 </div>
@@ -609,7 +610,7 @@ function formatDuration($minutes) {
                         </div>
                         <div>
                             <p class="text-sm text-slate-500 font-medium">Ruangan Paling Sering Dibooking</p>
-                            <p class="text-2xl font-bold text-slate-800"><?= $mostBookedRoom ?></p>
+                            <p class="text-2xl font-bold text-slate-800"><?= htmlspecialchars($mostBookedRoom) ?></p>
                         </div>
                     </div>
                 </div>
@@ -724,7 +725,7 @@ function formatDuration($minutes) {
                         </div>
                         <div>
                             <p class="text-sm text-slate-500 font-medium">Ruangan Paling Sering Dibooking</p>
-                            <p class="text-2xl font-bold text-slate-800"><?= $mostBookedRoom ?></p>
+                            <p class="text-2xl font-bold text-slate-800"><?= htmlspecialchars($mostBookedRoom) ?></p>
                         </div>
                     </div>
                 </div>
@@ -733,24 +734,40 @@ function formatDuration($minutes) {
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-[#1e73be] text-white">
                         <tr>
-                            <th class="py-4 px-6 font-semibold text-sm">Bulan</th>
-                            <th class="py-4 px-6 font-semibold text-sm text-center">Total Booking</th>
-                            <th class="py-4 px-6 font-semibold text-sm text-center">Total Durasi</th>
+                            <th class="py-4 px-6 font-semibold text-sm">Tanggal</th>
+                            <th class="py-4 px-6 font-semibold text-sm">Nama Ruangan</th>
+                            <th class="py-4 px-6 font-semibold text-sm">Waktu Booking</th>
+                            <th class="py-4 px-6 font-semibold text-sm">Nama Peminjam</th>
+                            <th class="py-4 px-6 font-semibold text-sm text-center">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <?php if (empty($data)): ?>
                             <tr>
-                                <td colspan="3" class="py-8 px-6 text-center text-slate-500">
+                                <td colspan="5" class="py-8 px-6 text-center text-slate-500">
                                     Tidak ada data booking untuk tahun ini
                                 </td>
                             </tr>
                         <?php else: ?>
-                            <?php foreach ($data as $monthly): ?>
+                            <?php foreach ($data as $booking): ?>
                                 <tr class="hover:bg-slate-50">
-                                    <td class="py-4 px-6 font-bold text-slate-800 text-sm"><?= $monthly['nama_bulan'] ?></td>
-                                    <td class="py-4 px-6 text-slate-600 text-sm text-center"><?= $monthly['jumlah_booking'] ?></td>
-                                    <td class="py-4 px-6 text-slate-600 text-sm text-center"><?= formatDuration($monthly['total_durasi']) ?></td>
+                                    <td class="py-4 px-6 font-bold text-slate-800 text-sm"><?= date('d M Y', strtotime($booking['tanggal_schedule'])) ?></td>
+                                    <td class="py-4 px-6 text-slate-600 text-sm"><?= htmlspecialchars($booking['nama_ruangan']) ?></td>
+                                    <td class="py-4 px-6 text-slate-600 text-sm"><?= formatTime($booking['waktu_mulai']) ?> - <?= formatTime($booking['waktu_selesai']) ?></td>
+                                    <td class="py-4 px-6 text-slate-600 text-sm"><?= htmlspecialchars($booking['nama_peminjam']) ?></td>
+                                    <td class="py-4 px-6 text-center text-sm">
+                                        <?php 
+                                        $statusClass = '';
+                                        switch($booking['nama_status']) {
+                                            case 'SELESAI': $statusClass = 'text-green-500'; break;
+                                            case 'AKTIF': $statusClass = 'text-blue-500'; break;
+                                            case 'DIBATALKAN': $statusClass = 'text-red-500'; break;
+                                            case 'HANGUS': $statusClass = 'text-orange-500'; break;
+                                            default: $statusClass = 'text-slate-500';
+                                        }
+                                        ?>
+                                        <span class="<?= $statusClass ?> font-medium"><?= htmlspecialchars($booking['nama_status']) ?></span>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

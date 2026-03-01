@@ -124,6 +124,7 @@ class LaporanModel
         $sql = "SELECT 
                     COUNT(*) as total_booking,
                     COALESCE(SUM(b.durasi_penggunaan), 0) as total_durasi,
+                    COALESCE(AVG(b.durasi_penggunaan), 0) as rata_rata_durasi,
                     COUNT(CASE WHEN sb.nama_status = 'SELESAI' THEN 1 END) as booking_selesai,
                     COUNT(CASE WHEN sb.nama_status = 'DIBATALKAN' THEN 1 END) as booking_batal
                 FROM booking b
@@ -301,6 +302,31 @@ class LaporanModel
     }
 
     /**
+     * Ambil detail booking tahunan berdasarkan tahun
+     */
+    public function getYearlyDetail(int $tahun): array
+    {
+        $sql = "SELECT b.*, r.nama_ruangan, r.jenis_ruangan, sb.nama_status,
+                s.tanggal_schedule, s.waktu_mulai, s.waktu_selesai,
+                COALESCE(b.nama_instansi, ketua.username) as nama_peminjam
+                FROM booking b
+                JOIN ruangan r ON b.id_ruangan = r.id_ruangan
+                JOIN status_booking sb ON b.id_status_booking = sb.id_status_booking
+                LEFT JOIN schedule s ON b.id_booking = s.id_booking AND s.status_schedule = 'AKTIF'
+                LEFT JOIN (
+                    SELECT ab.id_booking, a.username
+                    FROM anggota_booking ab
+                    JOIN akun a ON ab.nomor_induk = a.nomor_induk
+                    WHERE ab.is_ketua = 1
+                ) ketua ON b.id_booking = ketua.id_booking
+                WHERE YEAR(s.tanggal_schedule) = :tahun
+                ORDER BY s.tanggal_schedule ASC, s.waktu_mulai ASC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':tahun' => $tahun]);
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Ambil statistik tahunan
      */
     public function getYearlyStats(int $tahun): array
@@ -359,8 +385,8 @@ class LaporanModel
     {
         $sql = "SELECT 
                     r.id_ruangan, r.nama_ruangan, r.jenis_ruangan,
-                    COUNT(b.id_booking) as jumlah_booking,
-                    COALESCE(SUM(b.durasi_penggunaan), 0) as total_durasi
+                    COUNT(DISTINCT CASE WHEN s.id_schedule IS NOT NULL THEN b.id_booking END) as jumlah_booking,
+                    COALESCE(SUM(CASE WHEN s.id_schedule IS NOT NULL THEN b.durasi_penggunaan ELSE 0 END), 0) as total_durasi
                 FROM ruangan r
                 LEFT JOIN booking b ON r.id_ruangan = b.id_ruangan
                 LEFT JOIN schedule s ON b.id_booking = s.id_booking AND s.status_schedule = 'AKTIF'
