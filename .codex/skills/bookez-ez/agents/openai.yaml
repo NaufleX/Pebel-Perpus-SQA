@@ -1,0 +1,4 @@
+interface:
+  display_name: "BookEZ EZ"
+  short_description: "Deep execution and analysis for BookEZ tasks"
+  default_prompt: "Use $bookez-ez to analyze and execute this BookEZ task end-to-end."
