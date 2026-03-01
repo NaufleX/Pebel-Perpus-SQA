@@ -5,7 +5,6 @@
  * 
  * Module untuk menangani admin-specific functionality:
  * - Booking External form toggle (card ↔ form view)
- * - Tab switching (Mendatang vs Histori untuk booking external)
  * - Tab switching untuk Laporan page
  * 
  * FUNGSI UTAMA:
@@ -14,12 +13,7 @@
  *    - Card view: Empty state dengan "Buat Booking" button
  *    - Form view: Full booking form dengan input fields
  * 
- * 2. TAB SWITCHING (BOOKING EXTERNAL)
- *    - switchTab(tabName): Toggle between 'upcoming' dan 'history'
- *    - Updates button styles (active-tab vs inactive-tab classes)
- *    - Shows/hides corresponding content containers
- * 
- * 3. TAB SWITCHING (LAPORAN)
+ * 2. TAB SWITCHING (LAPORAN)
  *    - gantiTabLaporan(tabName): Switch between report period tabs
  *    - Hides all tab contents
  *    - Shows selected tab content
@@ -29,10 +23,8 @@
  * - #booking-card: Card view dengan "Buat Booking" CTA
  * - #booking-form: Form view dengan input fields
  * - [data-toggle-form="false"]: Kembali button (form → card)
- * - #btn-upcoming: Mendatang tab button
- * - #btn-history: History tab button
- * - #tab-upcoming: Upcoming bookings content
- * - #tab-history: Historical bookings content
+ * - Note: Tabs Mendatang/Histori bersifat server-side navigation (anchor URL),
+ *   jadi tidak ada client-side switchTab untuk booking external.
  * 
  * TARGET ELEMENTS (LAPORAN):
  * - .tab-btn: Report tab buttons
@@ -92,55 +84,9 @@ function initAdminPage() {
             toggleForm(false);
         });
     }
-    
-    // Setup tab switching buttons
-    const btnUpcoming = document.getElementById('btn-upcoming');
-    const btnHistory = document.getElementById('btn-history');
-    
-    if (btnUpcoming) {
-        btnUpcoming.addEventListener('click', function() {
-            switchTab('upcoming');
-        });
-    }
-    
-    if (btnHistory) {
-        btnHistory.addEventListener('click', function() {
-            switchTab('history');
-        });
-    }
 }
 
-//#region Tab Switching (booking external)
-// Fungsi untuk Mengganti Tab
-function switchTab(tabName) {
-    const btnUpcoming = document.getElementById('btn-upcoming');
-    const btnHistory = document.getElementById('btn-history');
-    const contentUpcoming = document.getElementById('tab-upcoming');
-    const contentHistory = document.getElementById('tab-history');
-
-    if (tabName === 'upcoming') {
-        // Style Button
-        btnUpcoming.classList.add('active-tab');
-        btnUpcoming.classList.remove('inactive-tab');
-        btnHistory.classList.remove('active-tab');
-        btnHistory.classList.add('inactive-tab');
-
-        // Show/Hide Content
-        contentUpcoming.classList.remove('hidden');
-        contentHistory.classList.add('hidden');
-    } else {
-        // Style Button
-        btnHistory.classList.add('active-tab');
-        btnHistory.classList.remove('inactive-tab');
-        btnUpcoming.classList.remove('active-tab');
-        btnUpcoming.classList.add('inactive-tab');
-
-        // Show/Hide Content
-        contentHistory.classList.remove('hidden');
-        contentUpcoming.classList.add('hidden');
-    }
-}
-
+//#region Laporan Tabs + Booking Form Toggle
 function gantiTabLaporan(tabName) {
             // 1. Sembunyikan semua konten tab
             const contents = document.querySelectorAll('.tab-content');

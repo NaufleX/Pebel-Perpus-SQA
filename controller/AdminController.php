@@ -232,6 +232,11 @@
 class AdminController
 {
     /**
+     * Records per page untuk member list (server render + AJAX harus sama)
+     */
+    private const MEMBER_LIST_PER_PAGE = 5;
+
+    /**
      * AkunModel instance untuk account operations
      * @var AkunModel
      */
@@ -869,16 +874,26 @@ class AdminController
         $akunModel = new AkunModel();
         
         // ========== PAGINATION SETUP FOR USER TAB ==========
-        $perPageUser = 3;
+        $perPageUser = self::MEMBER_LIST_PER_PAGE;
         $currentPageUser = isset($_GET['pg_user']) ? max(1, (int)$_GET['pg_user']) : 1;
-        $offsetUser = ($currentPageUser - 1) * $perPageUser;
         
         // User filters
-        $userFilters = [
+        $countUserFilters = [
             'nama' => $_GET['nama'] ?? '',
             'nomor_induk' => $_GET['nomor_induk'] ?? '',
             'prodi' => $_GET['prodi'] ?? '',
-            'status' => $_GET['status'] ?? '',
+            'status' => $_GET['status'] ?? ''
+        ];
+
+        // Count total users untuk pagination
+        $totalUsers = $akunModel->countFilteredUsers($countUserFilters);
+        $totalPagesUser = max(1, (int)ceil($totalUsers / $perPageUser));
+        if ($currentPageUser > $totalPagesUser) {
+            $currentPageUser = $totalPagesUser;
+        }
+        $offsetUser = ($currentPageUser - 1) * $perPageUser;
+
+        $userFilters = $countUserFilters + [
             'limit' => $perPageUser,
             'offset' => $offsetUser
         ];
@@ -886,32 +901,32 @@ class AdminController
         // Fetch user data dengan pagination
         $userData = $akunModel->filterUsers($userFilters);
         
-        // Count total users untuk pagination
-        $countUserFilters = array_diff_key($userFilters, ['limit' => '', 'offset' => '']);
-        $totalUsers = $akunModel->countFilteredUsers($countUserFilters);
-        $totalPagesUser = ceil($totalUsers / $perPageUser);
-        
         // ========== PAGINATION SETUP FOR ADMIN TAB ==========
-        $perPageAdmin = 3;
+        $perPageAdmin = self::MEMBER_LIST_PER_PAGE;
         $currentPageAdmin = isset($_GET['pg_admin']) ? max(1, (int)$_GET['pg_admin']) : 1;
-        $offsetAdmin = ($currentPageAdmin - 1) * $perPageAdmin;
         
         // Admin filters
-        $adminFilters = [
+        $countAdminFilters = [
             'nama' => $_GET['nama_admin'] ?? '',
             'nomor_induk' => $_GET['nomor_induk_admin'] ?? '',
-            'status' => $_GET['status_admin'] ?? '',
+            'status' => $_GET['status_admin'] ?? ''
+        ];
+
+        // Count total admins untuk pagination
+        $totalAdmins = $akunModel->countFilteredAdmins($countAdminFilters);
+        $totalPagesAdmin = max(1, (int)ceil($totalAdmins / $perPageAdmin));
+        if ($currentPageAdmin > $totalPagesAdmin) {
+            $currentPageAdmin = $totalPagesAdmin;
+        }
+        $offsetAdmin = ($currentPageAdmin - 1) * $perPageAdmin;
+
+        $adminFilters = $countAdminFilters + [
             'limit' => $perPageAdmin,
             'offset' => $offsetAdmin
         ];
         
         // Fetch admin data dengan pagination
         $adminData = $akunModel->filterAdmins($adminFilters);
-        
-        // Count total admins untuk pagination
-        $countAdminFilters = array_diff_key($adminFilters, ['limit' => '', 'offset' => '']);
-        $totalAdmins = $akunModel->countFilteredAdmins($countAdminFilters);
-        $totalPagesAdmin = ceil($totalAdmins / $perPageAdmin);
         
         // Fetch prodi list untuk dropdown
         $prodiList = $akunModel->getAllProdi();
@@ -941,46 +956,61 @@ class AdminController
     {
         header('Content-Type: application/json');
         
-        $tab = $_GET['tab'] ?? 'user';
+        $tab = ($_GET['tab'] ?? 'user') === 'admin' ? 'admin' : 'user';
         $page = isset($_GET['page_num']) ? max(1, (int)$_GET['page_num']) : 1;
-        $perPage = 10;
-        $offset = ($page - 1) * $perPage;
+        $perPage = self::MEMBER_LIST_PER_PAGE;
         
         $akunModel = new AkunModel();
         
         if ($tab === 'user') {
-            $filters = [
+            $countFilters = [
                 'nama' => $_GET['nama'] ?? '',
                 'nomor_induk' => $_GET['nomor_induk'] ?? '',
                 'prodi' => $_GET['prodi'] ?? '',
-                'status' => $_GET['status'] ?? '',
+                'status' => $_GET['status'] ?? ''
+            ];
+            $total = $akunModel->countFilteredUsers($countFilters);
+            $totalPages = max(1, (int)ceil($total / $perPage));
+            if ($page > $totalPages) {
+                $page = $totalPages;
+            }
+            $offset = ($page - 1) * $perPage;
+
+            $filters = $countFilters + [
                 'limit' => $perPage,
                 'offset' => $offset
             ];
             
             $data = $akunModel->filterUsers($filters);
-            $countFilters = array_diff_key($filters, ['limit' => '', 'offset' => '']);
-            $total = $akunModel->countFilteredUsers($countFilters);
         } else {
-            $filters = [
+            $countFilters = [
                 'nama' => $_GET['nama_admin'] ?? '',
                 'nomor_induk' => $_GET['nomor_induk_admin'] ?? '',
-                'status' => $_GET['status_admin'] ?? '',
+                'status' => $_GET['status_admin'] ?? ''
+            ];
+            $total = $akunModel->countFilteredAdmins($countFilters);
+            $totalPages = max(1, (int)ceil($total / $perPage));
+            if ($page > $totalPages) {
+                $page = $totalPages;
+            }
+            $offset = ($page - 1) * $perPage;
+
+            $filters = $countFilters + [
                 'limit' => $perPage,
                 'offset' => $offset
             ];
             
             $data = $akunModel->filterAdmins($filters);
-            $countFilters = array_diff_key($filters, ['limit' => '', 'offset' => '']);
-            $total = $akunModel->countFilteredAdmins($countFilters);
         }
+
+        $totalPages = max(1, (int)ceil($total / $perPage));
         
         echo json_encode([
             'success' => true,
             'data' => $data,
             'pagination' => [
                 'currentPage' => $page,
-                'totalPages' => ceil($total / $perPage),
+                'totalPages' => $totalPages,
                 'totalRecords' => $total,
                 'perPage' => $perPage
             ]
@@ -997,36 +1027,46 @@ class AdminController
         }
 
         $bookingExternalModel = new BookingExternalModel();
-        
+
+        // ========== TAB NORMALIZATION ==========
+        // Accept legacy alias "histori" and normalize to "history"
+        $tabInput = strtolower(trim((string) ($_GET['tab'] ?? 'upcoming')));
+        $tab = in_array($tabInput, ['history', 'histori'], true) ? 'history' : 'upcoming';
+        $currentTab = $tab;
+
+        // ========== FILTERS ==========
+        $baseFilters = [
+            'nama_ruangan' => trim((string) ($_GET['ruang'] ?? '')),
+            'nama_instansi' => trim((string) ($_GET['instansi'] ?? '')),
+            'tanggal' => $_GET['tanggal'] ?? ''
+        ];
+
+        if ($tab === 'history') {
+            $baseFilters['history'] = true;
+        } else {
+            $baseFilters['upcoming'] = true;
+        }
+
         // ========== PAGINATION SETUP ==========
         $perPage = 10;
-        $currentPage = isset($_GET['pg']) ? max(1, (int)$_GET['pg']) : 1;
+        $currentPage = isset($_GET['pg']) ? max(1, (int) $_GET['pg']) : 1;
+
+        $totalRecords = $bookingExternalModel->countFiltered($baseFilters);
+        $totalPages = max(1, (int) ceil($totalRecords / $perPage));
+
+        // Clamp out-of-range page to avoid empty table with invalid range info
+        if ($currentPage > $totalPages) {
+            $currentPage = $totalPages;
+        }
+
         $offset = ($currentPage - 1) * $perPage;
-        
-        // Ambil filter dari GET parameters
-        $tab = $_GET['tab'] ?? 'upcoming';
-        $filters = [
-            'nama_ruangan' => $_GET['ruang'] ?? '',
-            'nama_instansi' => $_GET['instansi'] ?? '',
-            'tanggal' => $_GET['tanggal'] ?? '',
+        $filters = $baseFilters + [
             'limit' => $perPage,
             'offset' => $offset
         ];
-        
-        // Fetch data based on tab
-        if ($tab === 'history') {
-            $filters['history'] = true;
-        } else {
-            $filters['upcoming'] = true;
-        }
-        
+
         $bookings = $bookingExternalModel->filter($filters);
-        
-        // Get total count for pagination
-        $countFilters = array_diff_key($filters, ['limit' => '', 'offset' => '']);
-        $totalRecords = $bookingExternalModel->countFiltered($countFilters);
-        $totalPages = ceil($totalRecords / $perPage);
-        
+
         // Pass pagination data to view
         $paginationData = [
             'currentPage' => $currentPage,
@@ -1282,18 +1322,35 @@ class AdminController
         }
 
         $bookingExternalModel = new BookingExternalModel();
-        
-        // Ambil data booking untuk hapus file surat lampiran
+
+        // Ambil data booking
         $booking = $bookingExternalModel->getById($idBooking);
-        if ($booking && !empty($booking['surat_lampiran'])) {
+        if (!$booking) {
+            echo "<script>alert('Booking tidak ditemukan!'); window.location.href='index.php?page=admin&action=booking_external';</script>";
+            exit;
+        }
+
+        // Enforce business rule: only upcoming active booking can be deleted
+        $bookingDate = !empty($booking['tanggal_schedule']) ? date('Y-m-d', strtotime($booking['tanggal_schedule'])) : null;
+        $isUpcoming = ($booking['nama_status'] ?? '') === 'AKTIF'
+            && ($bookingDate === null || $bookingDate >= date('Y-m-d'));
+
+        if (!$isUpcoming) {
+            echo "<script>alert('Booking histori tidak bisa dihapus dari halaman ini!'); window.location.href='index.php?page=admin&action=booking_external&tab=history';</script>";
+            exit;
+        }
+
+        // Simpan path file, hapus setelah delete DB berhasil
+        $filePath = null;
+        if (!empty($booking['surat_lampiran'])) {
             $filePath = __DIR__ . '/../' . $booking['surat_lampiran'];
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
         }
 
         // Delete booking
         if ($bookingExternalModel->delete($idBooking)) {
+            if ($filePath && file_exists($filePath)) {
+                unlink($filePath);
+            }
             echo "<script>alert('Booking berhasil dihapus!'); window.location.href='index.php?page=admin&action=booking_external';</script>";
         } else {
             echo "<script>alert('Gagal menghapus booking!'); window.location.href='index.php?page=admin&action=booking_external';</script>";

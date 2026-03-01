@@ -10,7 +10,7 @@ This folder contains all client-side JavaScript modules for the PBL-Perpustakaan
 
 - **auth.js**: Global authentication module wrapped in an IIFE. Attaches a click handler to `#btn-logout` and redirects to `index.php?page=login&action=logout`. Handles both `loading` and already-loaded DOM states via `document.readyState` check.
 
-- **admin.js**: Admin-specific UI logic for booking external and reports pages. Implements `toggleForm()` (switch between card and form view), `switchTab()` (toggle `upcoming`/`history` tabs), and `gantiTabLaporan()` (switch report period tabs). Reads `ASSET_BASE_PATH` from data attributes on `#booking-external-data` and `#profile-data`.
+- **admin.js**: Admin-specific UI logic for booking external and reports pages. Implements `toggleForm()` (switch between booking card and form view) and `gantiTabLaporan()` (switch report period tabs). Booking External tab navigation (`upcoming/history`) is server-side via URL links, not client-side tab toggling. Reads `ASSET_BASE_PATH` from data attributes on `#booking-external-data` and `#profile-data`.
 
 - **booking.js**: The most complex module, managing the full booking creation form. Key responsibilities include `tambahAnggota()` / `hapusAnggota()` for dynamic anggota card management, NIM auto-fill via AJAX (`?page=booking&action=get_user_by_nim`), `loadBookedTimeslots()` for fetching occupied slots, `renderTimeline()` for visual display, `validateTimeConflict()` using `checkTimeOverlap()` and `convertTimeToMinutes()`, and `copyCode()` for clipboard interaction.
 

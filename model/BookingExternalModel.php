@@ -384,7 +384,14 @@ class BookingExternalModel
             $sql .= " AND (s.tanggal_schedule < CURDATE() OR sb.nama_status IN ('SELESAI', 'DIBATALKAN', 'HANGUS'))";
         }
 
-        $sql .= " ORDER BY s.tanggal_schedule DESC, s.waktu_mulai DESC";
+        // Sorting follows tab intent:
+        // - upcoming: nearest date/time first
+        // - history: most recent history first
+        if (!empty($filters['upcoming']) && $filters['upcoming'] === true && empty($filters['history'])) {
+            $sql .= " ORDER BY s.tanggal_schedule ASC, s.waktu_mulai ASC";
+        } else {
+            $sql .= " ORDER BY s.tanggal_schedule DESC, s.waktu_mulai DESC";
+        }
 
         // Pagination
         if (isset($filters['limit']) && isset($filters['offset'])) {

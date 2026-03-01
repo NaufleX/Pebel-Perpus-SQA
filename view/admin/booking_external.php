@@ -226,8 +226,10 @@ if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'Super Admin') {
 
 require __DIR__ . '/../components/head.php';
 
-// Get current tab
-$currentTab = $_GET['tab'] ?? 'upcoming';
+// Prefer normalized tab from controller. Keep a safe fallback if page is accessed directly.
+$currentTab = isset($currentTab) && in_array($currentTab, ['upcoming', 'history'], true)
+    ? $currentTab
+    : (in_array(strtolower(trim((string) ($_GET['tab'] ?? 'upcoming'))), ['history', 'histori'], true) ? 'history' : 'upcoming');
 ?>
 
 <title>Booking Eksternal - Super Admin Dashboard</title>
@@ -336,10 +338,23 @@ $currentTab = $_GET['tab'] ?? 'upcoming';
 
                 <!-- Tabs -->
                 <div class="flex border-b border-gray-200">
-                    <a href="index.php?page=admin&action=booking_external&tab=upcoming" class="flex-1 py-3 text-center <?= $currentTab === 'upcoming' ? 'active-tab' : 'inactive-tab' ?> transition-colors">
+                    <?php
+                    // Preserve active filters when switching tabs, but reset pagination to page 1.
+                    $tabBaseParams = [
+                        'page' => 'admin',
+                        'action' => 'booking_external'
+                    ];
+                    if (!empty($_GET['ruang'])) $tabBaseParams['ruang'] = $_GET['ruang'];
+                    if (!empty($_GET['instansi'])) $tabBaseParams['instansi'] = $_GET['instansi'];
+                    if (!empty($_GET['tanggal'])) $tabBaseParams['tanggal'] = $_GET['tanggal'];
+
+                    $upcomingTabParams = $tabBaseParams + ['tab' => 'upcoming'];
+                    $historyTabParams = $tabBaseParams + ['tab' => 'history'];
+                    ?>
+                    <a href="index.php?<?= http_build_query($upcomingTabParams) ?>" class="flex-1 py-3 text-center <?= $currentTab === 'upcoming' ? 'active-tab' : 'inactive-tab' ?> transition-colors">
                         Mendatang
                     </a>
-                    <a href="index.php?page=admin&action=booking_external&tab=history" class="flex-1 py-3 text-center <?= $currentTab === 'history' ? 'active-tab' : 'inactive-tab' ?> transition-colors">
+                    <a href="index.php?<?= http_build_query($historyTabParams) ?>" class="flex-1 py-3 text-center <?= $currentTab === 'history' ? 'active-tab' : 'inactive-tab' ?> transition-colors">
                         Histori
                     </a>
                 </div>

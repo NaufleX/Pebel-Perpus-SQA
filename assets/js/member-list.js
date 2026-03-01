@@ -197,6 +197,74 @@ function escapeHtml(text) {
 }
 
 /**
+ * Build absolute asset path that works on root or subfolder deployment.
+ * Returns empty string when path is empty.
+ */
+function buildAssetPath(path) {
+    const rawPath = String(path || '').trim();
+    if (!rawPath) {
+        return '';
+    }
+
+    if (/^(https?:)?\/\//i.test(rawPath)) {
+        return rawPath;
+    }
+
+    const normalizedPath = rawPath.replace(/^\/+/, '');
+    const basePath = String(window.ASSET_BASE_PATH || '').replace(/\/+$/, '');
+
+    if (!basePath) {
+        return '/' + normalizedPath;
+    }
+
+    return `${basePath}/${normalizedPath}`.replace(/\/{2,}/g, '/');
+}
+
+/**
+ * Sync browser URL with current tab/filter/pagination state.
+ */
+function syncBrowserUrl(tab, page, useReplaceState = false) {
+    const safeTab = tab === 'admin' ? 'admin' : 'user';
+    const safePage = Number.isFinite(page) ? Math.max(1, parseInt(page, 10)) : 1;
+    const url = new URL(window.location.href);
+
+    url.searchParams.set('page', 'admin');
+    url.searchParams.set('action', 'member_list');
+    url.searchParams.set('tab', safeTab);
+
+    [
+        'nama',
+        'nomor_induk',
+        'prodi',
+        'status',
+        'nama_admin',
+        'nomor_induk_admin',
+        'status_admin',
+        'pg_user',
+        'pg_admin'
+    ].forEach(param => url.searchParams.delete(param));
+
+    if (safeTab === 'user') {
+        if (currentFilters.user.nama) url.searchParams.set('nama', currentFilters.user.nama);
+        if (currentFilters.user.nomor_induk) url.searchParams.set('nomor_induk', currentFilters.user.nomor_induk);
+        if (currentFilters.user.prodi) url.searchParams.set('prodi', currentFilters.user.prodi);
+        if (currentFilters.user.status) url.searchParams.set('status', currentFilters.user.status);
+        if (safePage > 1) url.searchParams.set('pg_user', String(safePage));
+    } else {
+        if (currentFilters.admin.nama_admin) url.searchParams.set('nama_admin', currentFilters.admin.nama_admin);
+        if (currentFilters.admin.nomor_induk_admin) url.searchParams.set('nomor_induk_admin', currentFilters.admin.nomor_induk_admin);
+        if (currentFilters.admin.status_admin) url.searchParams.set('status_admin', currentFilters.admin.status_admin);
+        if (safePage > 1) url.searchParams.set('pg_admin', String(safePage));
+    }
+
+    if (useReplaceState) {
+        window.history.replaceState({}, '', url);
+    } else {
+        window.history.pushState({}, '', url);
+    }
+}
+
+/**
  * Capture Current Filter Values - Read form inputs dan simpan ke state
  * 
  * Reads current values dari filter form inputs dan updates currentFilters object.
@@ -263,8 +331,12 @@ function captureCurrentFilters() {
  * loadMemberData('admin', 3); // Load third page of admins
  */
 function loadMemberData(tab, page = 1) {
+    const safeTab = tab === 'admin' ? 'admin' : 'user';
+    currentTab = safeTab;
+    captureCurrentFilters();
+
     // Save current page state per tab
-    if (tab === 'user') {
+    if (safeTab === 'user') {
         currentPageUser = page;
     } else {
         currentPageAdmin = page;
@@ -273,12 +345,12 @@ function loadMemberData(tab, page = 1) {
     const params = new URLSearchParams({
         page: 'admin',
         action: 'load_members',
-        tab: tab,
+        tab: safeTab,
         page_num: page
     });
     
     // Add filters
-    if (tab === 'user') {
+    if (safeTab === 'user') {
         if (currentFilters.user.nama) params.append('nama', currentFilters.user.nama);
         if (currentFilters.user.nomor_induk) params.append('nomor_induk', currentFilters.user.nomor_induk);
         if (currentFilters.user.prodi) params.append('prodi', currentFilters.user.prodi);
@@ -290,7 +362,7 @@ function loadMemberData(tab, page = 1) {
     }
     
     // Show loading
-    const container = document.getElementById(tab === 'user' ? 'list-container-user' : 'list-container-admin');
+    const container = document.getElementById(safeTab === 'user' ? 'list-container-user' : 'list-container-admin');
     if (container) {
         container.innerHTML = '<div class="p-8 text-center"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div><p class="mt-4 text-gray-600">Memuat data...</p></div>';
     }
@@ -299,8 +371,24 @@ function loadMemberData(tab, page = 1) {
         .then(response => response.json())
         .then(result => {
             if (result.success) {
-                renderMemberList(tab, result.data);
-                renderPagination(tab, result.pagination);
+                const resolvedPage = result.pagination && result.pagination.currentPage
+                    ? parseInt(result.pagination.currentPage, 10)
+                    : page;
+
+                if (safeTab === 'user') {
+                    currentPageUser = resolvedPage;
+                } else {
+                    currentPageAdmin = resolvedPage;
+                }
+
+                renderMemberList(safeTab, result.data || []);
+                renderPagination(safeTab, result.pagination || {
+                    currentPage: resolvedPage,
+                    totalPages: 1,
+                    totalRecords: (result.data || []).length,
+                    perPage: 10
+                });
+                syncBrowserUrl(safeTab, resolvedPage);
             } else {
                 alert('Gagal memuat data: ' + (result.message || 'Unknown error'));
             }
@@ -354,29 +442,28 @@ function renderMemberList(tab, data) {
     
     let html = '';
     data.forEach(item => {
-        // Build correct foto path - check if path already starts with 'assets/'
-        let fotoPath = '';
-        if (item.foto_profil) {
-            if (item.foto_profil.startsWith('assets/')) {
-                fotoPath = (window.ASSET_BASE_PATH || '') + '/' + item.foto_profil;
-            } else if (item.foto_profil.startsWith('/')) {
-                fotoPath = item.foto_profil;
-            } else {
-                fotoPath = (window.ASSET_BASE_PATH || '') + '/' + item.foto_profil;
-            }
-        }
+        const fotoPath = buildAssetPath(item.foto_profil);
+        const validasiPath = buildAssetPath(item.validasi_mahasiswa);
         
         const svgFallback = `<svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>`;
         
-        const fotoHtml = item.foto_profil 
-            ? `<img loading="lazy" src="${fotoPath}" alt="Foto Profil" class="w-10 h-10 rounded-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
-               ${svgFallback}`
+        const fotoHtml = fotoPath
+            ? `<img loading="lazy" src="${escapeHtml(fotoPath)}" alt="Foto Profil" class="w-10 h-10 rounded-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+               <span style="display:none;">${svgFallback}</span>`
             : svgFallback;
         
         const statusClass = item.status === 'Aktif' ? 'text-gray-800' : 'text-red-500';
         const memberDataJson = JSON.stringify(item).replace(/"/g, '&quot;');
+        const validasiHtml = validasiPath
+            ? `<a href="${escapeHtml(validasiPath)}" download class="flex flex-row items-center gap-1 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-sm font-medium transition-colors" onclick="event.stopPropagation();">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Download
+               </a>`
+            : '<span class="text-gray-400 text-sm">-</span>';
         
         if (tab === 'user') {
             html += `
@@ -386,8 +473,9 @@ function renderMemberList(tab, data) {
                     data-member-type="user">
                     <div class="col-span-1 flex justify-center text-sky-600">${fotoHtml}</div>
                     <div class="col-span-3 pl-4 font-semibold text-gray-800 truncate">${escapeHtml(item.username)}</div>
-                    <div class="col-span-3 font-medium text-gray-600">${escapeHtml(item.nomor_induk)}</div>
-                    <div class="col-span-3 text-gray-700">${escapeHtml(item.prodi || '-')}</div>
+                    <div class="col-span-2 font-medium text-gray-600">${escapeHtml(item.nomor_induk)}</div>
+                    <div class="col-span-2 text-gray-700">${escapeHtml(item.prodi || '-')}</div>
+                    <div class="col-span-2 flex justify-center" onclick="event.stopPropagation();">${validasiHtml}</div>
                     <div class="col-span-2 text-center font-bold ${statusClass}">${escapeHtml(item.status)}</div>
                 </div>
             `;
@@ -397,9 +485,9 @@ function renderMemberList(tab, data) {
                     data-member-view
                     data-member-data="${memberDataJson}"
                     data-member-type="admin">
-                    <div class="col-span-1 flex justify-center text-sky-600">${fotoHtml}</div>
+                    <div class="col-span-3 flex justify-center text-sky-600">${fotoHtml}</div>
                     <div class="col-span-4 pl-4 font-semibold text-gray-800 truncate">${escapeHtml(item.username)}</div>
-                    <div class="col-span-4 font-medium text-gray-600">${escapeHtml(item.nomor_induk)}</div>
+                    <div class="col-span-3 font-medium text-gray-600">${escapeHtml(item.nomor_induk)}</div>
                     <div class="col-span-2 text-center font-bold ${statusClass}">${escapeHtml(item.status)}</div>
                 </div>
             `;
@@ -607,6 +695,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
+
+    // Keep UI consistent with URL when user navigates browser history
+    window.addEventListener('popstate', function() {
+        window.location.reload();
+    });
 });
 
 // Initialize active tab based on URL parameter
@@ -624,8 +717,8 @@ function initializeActiveTab() {
         const filterKelas = document.getElementById('filter-kelas-container');
         const searchNama = document.getElementById('search-nama');
         const searchNomorInduk = document.getElementById('search-nomor-induk');
+        const labelNomorInduk = document.getElementById('label-nomor-induk');
         const filterStatus = document.getElementById('filter-status');
-        const tabInput = document.getElementById('current-tab-input');
         
         // Switch to admin tab
         if (btnTabUser) {
@@ -655,6 +748,9 @@ function initializeActiveTab() {
         if (filterKelas) {
             filterKelas.style.display = 'none';
         }
+        if (labelNomorInduk) {
+            labelNomorInduk.textContent = 'NIP :';
+        }
         
         // Update table header for admin tab
         updateTableHeader('admin');
@@ -669,6 +765,10 @@ function initializeActiveTab() {
     } else {
         // Ensure user tab header is set on initial load
         updateTableHeader('user');
+        const labelNomorInduk = document.getElementById('label-nomor-induk');
+        if (labelNomorInduk) {
+            labelNomorInduk.textContent = 'Nomor Induk :';
+        }
     }
     
     // Update hidden tab input
@@ -732,7 +832,10 @@ function updateTableHeader(tab) {
 }
 
 function switchTab(tab) {
-    currentTab = tab;
+    // Persist filter yang sedang aktif sebelum berpindah tab
+    captureCurrentFilters();
+    const safeTab = tab === 'admin' ? 'admin' : 'user';
+    currentTab = safeTab;
 
     const btnUser = document.getElementById('btn-tab-user');
     const btnAdmin = document.getElementById('btn-tab-admin');
@@ -747,8 +850,9 @@ function switchTab(tab) {
     const searchNomorInduk = document.getElementById('search-nomor-induk');
     const labelNomorInduk = document.getElementById('label-nomor-induk');
     const filterStatus = document.getElementById('filter-status');
+    const filterKelasInput = document.getElementById('filter-kelas');
 
-    if (tab === 'user') {
+    if (safeTab === 'user') {
         if (btnUser) btnUser.className = "px-12 py-2 rounded-full font-semibold shadow-sm transition-all tab-active cursor-default";
         if (btnAdmin) btnAdmin.className = "px-12 py-2 rounded-full font-semibold shadow-sm transition-all tab-inactive hover:bg-gray-100";
 
@@ -772,6 +876,12 @@ function switchTab(tab) {
         if (searchNomorInduk) searchNomorInduk.setAttribute('name', 'nomor_induk');
         if (filterStatus) filterStatus.setAttribute('name', 'status');
         if (tabInput) tabInput.value = 'user';
+
+        // Restore tab-specific filter values
+        if (searchNama) searchNama.value = currentFilters.user.nama || '';
+        if (searchNomorInduk) searchNomorInduk.value = currentFilters.user.nomor_induk || '';
+        if (filterStatus) filterStatus.value = currentFilters.user.status || '';
+        if (filterKelasInput) filterKelasInput.value = currentFilters.user.prodi || '';
     } else {
         if (btnUser) btnUser.className = "px-12 py-2 rounded-full font-semibold shadow-sm transition-all tab-inactive hover:bg-gray-100";
         if (btnAdmin) btnAdmin.className = "px-12 py-2 rounded-full font-semibold shadow-sm transition-all tab-active cursor-default";
@@ -796,28 +906,49 @@ function switchTab(tab) {
         if (searchNomorInduk) searchNomorInduk.setAttribute('name', 'nomor_induk_admin');
         if (filterStatus) filterStatus.setAttribute('name', 'status_admin');
         if (tabInput) tabInput.value = 'admin';
+
+        // Restore tab-specific filter values
+        if (searchNama) searchNama.value = currentFilters.admin.nama_admin || '';
+        if (searchNomorInduk) searchNomorInduk.value = currentFilters.admin.nomor_induk_admin || '';
+        if (filterStatus) filterStatus.value = currentFilters.admin.status_admin || '';
     }
     
-    // Update URL browser with tab parameter AND pagination
-    const url = new URL(window.location);
-    url.searchParams.set('tab', tab);
-    
-    // Preserve pagination parameters in URL
-    if (tab === 'user' && currentPageUser > 1) {
-        url.searchParams.set('pg_user', currentPageUser);
-        url.searchParams.delete('pg_admin'); // Clean up admin param
-    } else if (tab === 'admin' && currentPageAdmin > 1) {
-        url.searchParams.set('pg_admin', currentPageAdmin);
-        url.searchParams.delete('pg_user'); // Clean up user param
+    // Build clean URL untuk tab tujuan (hindari stale params dari tab lain)
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', 'admin');
+    url.searchParams.set('action', 'member_list');
+    url.searchParams.set('tab', safeTab);
+
+    [
+        'nama',
+        'nomor_induk',
+        'prodi',
+        'status',
+        'nama_admin',
+        'nomor_induk_admin',
+        'status_admin',
+        'pg_user',
+        'pg_admin'
+    ].forEach(param => url.searchParams.delete(param));
+
+    if (safeTab === 'user') {
+        if (currentFilters.user.nama) url.searchParams.set('nama', currentFilters.user.nama);
+        if (currentFilters.user.nomor_induk) url.searchParams.set('nomor_induk', currentFilters.user.nomor_induk);
+        if (currentFilters.user.prodi) url.searchParams.set('prodi', currentFilters.user.prodi);
+        if (currentFilters.user.status) url.searchParams.set('status', currentFilters.user.status);
+        if (currentPageUser > 1) {
+            url.searchParams.set('pg_user', String(currentPageUser));
+        }
     } else {
-        // Page 1, remove pagination params to keep URL clean
-        url.searchParams.delete('pg_user');
-        url.searchParams.delete('pg_admin');
+        if (currentFilters.admin.nama_admin) url.searchParams.set('nama_admin', currentFilters.admin.nama_admin);
+        if (currentFilters.admin.nomor_induk_admin) url.searchParams.set('nomor_induk_admin', currentFilters.admin.nomor_induk_admin);
+        if (currentFilters.admin.status_admin) url.searchParams.set('status_admin', currentFilters.admin.status_admin);
+        if (currentPageAdmin > 1) {
+            url.searchParams.set('pg_admin', String(currentPageAdmin));
+        }
     }
-    
-    window.history.pushState({}, '', url);
-    
-    // Reload page to show server-side rendered data with correct pagination
+
+    // Reload page to keep SSR + JS state consistent
     window.location.href = url.toString();
 }
 
@@ -926,7 +1057,7 @@ function renderModalContent(mode) {
         const extraValue = currentItemType === 'user' ? (item.prodi || '-') : "Administrator";
 
         // Foto profil URL
-        const fotoProfilUrl = item.foto_profil ? window.ASSET_BASE_PATH + item.foto_profil : null;
+        const fotoProfilUrl = buildAssetPath(item.foto_profil);
         
         html = `
             <!-- Big Icon/Photo -->
@@ -986,7 +1117,7 @@ function renderModalContent(mode) {
         const extraValue = currentItemType === 'user' ? (item.prodi || '-') : "Administrator";
         
         // Foto profil URL
-        const fotoProfilUrl = item.foto_profil ? window.ASSET_BASE_PATH + item.foto_profil : null;
+        const fotoProfilUrl = buildAssetPath(item.foto_profil);
         
         // --- EDIT MODE (Admin Only) ---
         html = `
