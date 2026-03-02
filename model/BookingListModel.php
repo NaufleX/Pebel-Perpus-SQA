@@ -511,28 +511,30 @@ class BookingListModel
     /**
      * Admin check-in anggota secara manual
      */
-    public function adminCheckInAnggota(int $idBooking, string $nomorInduk): bool
+    public function adminCheckInAnggota(int $idBooking, string $nomorInduk): int
     {
         $sql = "UPDATE anggota_booking 
                 SET is_checked_in = 1, waktu_check_in = NOW()
-                WHERE id_booking = :id_booking AND nomor_induk = :nomor_induk";
+                WHERE id_booking = :id_booking AND nomor_induk = :nomor_induk AND is_checked_in = 0";
         $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
+        $stmt->execute([
             ':id_booking' => $idBooking,
             ':nomor_induk' => $nomorInduk
         ]);
+        return $stmt->rowCount();
     }
     
     /**
      * Admin check-in semua anggota sekaligus
      */
-    public function adminCheckInAll(int $idBooking): bool
+    public function adminCheckInAll(int $idBooking): int
     {
         $sql = "UPDATE anggota_booking 
                 SET is_checked_in = 1, waktu_check_in = NOW()
                 WHERE id_booking = :id_booking AND is_checked_in = 0";
         $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([':id_booking' => $idBooking]);
+        $stmt->execute([':id_booking' => $idBooking]);
+        return $stmt->rowCount();
     }
 
     // ==================== STATISTICS ====================

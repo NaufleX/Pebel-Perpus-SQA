@@ -229,25 +229,33 @@ function renderCheckinModal(booking) {
     // Header info
     const statusColor = booking.nama_status === 'AKTIF' ? 'text-green-600' : 
                        booking.nama_status === 'SELESAI' ? 'text-blue-600' : 'text-red-600';
+    const safeNamaRuangan = escapeHtml(booking.nama_ruangan || '-');
+    const safeKodeBooking = escapeHtml(booking.kode_booking || '-');
+    const safeNamaPeminjam = escapeHtml(booking.nama_peminjam || '-');
+    const safeTanggal = escapeHtml(formatDate(booking.tanggal_schedule));
+    const safeWaktuMulai = escapeHtml(booking.waktu_mulai || '-');
+    const safeWaktuSelesai = escapeHtml(booking.waktu_selesai || '-');
+    const safeStatus = escapeHtml(booking.nama_status || '-');
+    const safeAlasanReschedule = escapeHtml(booking.alasan_reschedule || '');
     
     let html = `
         <div class="mb-4 pb-4 border-b border-gray-200">
-            <h3 class="text-xl font-bold text-gray-800 mb-2">${booking.nama_ruangan}</h3>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">${safeNamaRuangan}</h3>
             <div class="grid grid-cols-2 gap-2 text-sm text-gray-600">
                 <div>
-                    <p><span class="font-semibold">Kode:</span> ${booking.kode_booking}</p>
-                    <p><span class="font-semibold">Peminjam:</span> ${booking.nama_peminjam}</p>
+                    <p><span class="font-semibold">Kode:</span> ${safeKodeBooking}</p>
+                    <p><span class="font-semibold">Peminjam:</span> ${safeNamaPeminjam}</p>
                 </div>
                 <div>
-                    <p><span class="font-semibold">Tanggal:</span> ${formatDate(booking.tanggal_schedule)}</p>
-                    <p><span class="font-semibold">Waktu:</span> ${booking.waktu_mulai} - ${booking.waktu_selesai}</p>
+                    <p><span class="font-semibold">Tanggal:</span> ${safeTanggal}</p>
+                    <p><span class="font-semibold">Waktu:</span> ${safeWaktuMulai} - ${safeWaktuSelesai}</p>
                 </div>
             </div>
-            <p class="mt-2"><span class="font-semibold">Status:</span> <span class="${statusColor} font-bold">${booking.nama_status}</span></p>
+            <p class="mt-2"><span class="font-semibold">Status:</span> <span class="${statusColor} font-bold">${safeStatus}</span></p>
             ${booking.alasan_reschedule ? `
                 <div class="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <p class="text-xs font-semibold text-yellow-800 mb-1">📋 Alasan Reschedule:</p>
-                    <p class="text-sm text-yellow-900">${booking.alasan_reschedule}</p>
+                    <p class="text-sm text-yellow-900">${safeAlasanReschedule}</p>
                 </div>
             ` : ''}
         </div>
@@ -269,22 +277,27 @@ function renderCheckinModal(booking) {
         const isCheckedIn = anggota.is_checked_in == 1;
         const isKetua = anggota.is_ketua == 1;
         const checkInTime = anggota.waktu_check_in ? new Date(anggota.waktu_check_in).toLocaleString('id-ID') : '-';
+        const safeUsername = escapeHtml(anggota.username || '-');
+        const safeNomorInduk = escapeHtml(anggota.nomor_induk || '-');
+        const safeRole = escapeHtml(anggota.role || '-');
+        const safeCheckInTime = escapeHtml(checkInTime);
+        const nomorIndukArg = JSON.stringify(String(anggota.nomor_induk || ''));
         
         html += `
             <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border ${isCheckedIn ? 'border-green-200 bg-green-50' : 'border-gray-200'}">
                 <div class="flex-1">
                     <div class="flex items-center gap-2">
-                        <p class="font-semibold text-gray-800">${anggota.username}</p>
+                        <p class="font-semibold text-gray-800">${safeUsername}</p>
                         ${isKetua ? '<span class="text-xs bg-blue-500 text-white px-2 py-0.5 rounded">Ketua</span>' : ''}
                     </div>
-                    <p class="text-xs text-gray-500">${anggota.nomor_induk} • ${anggota.role}</p>
-                    ${isCheckedIn ? `<p class="text-xs text-green-600 mt-1">✓ Check-in: ${checkInTime}</p>` : ''}
+                    <p class="text-xs text-gray-500">${safeNomorInduk} • ${safeRole}</p>
+                    ${isCheckedIn ? `<p class="text-xs text-green-600 mt-1">✓ Check-in: ${safeCheckInTime}</p>` : ''}
                 </div>
                 <div>
                     ${isCheckedIn ? `
                         <span class="text-green-600 font-semibold text-sm">✓ Hadir</span>
                     ` : (booking.nama_status === 'AKTIF' ? `
-                        <button type="button" onclick="checkinAnggota('${anggota.nomor_induk}')" 
+                        <button type="button" onclick='checkinAnggota(${nomorIndukArg})' 
                                 class="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition">
                             Check-in
                         </button>
@@ -354,6 +367,17 @@ function formatDate(dateString) {
     const date = new Date(dateString);
     const options = { day: '2-digit', month: 'long', year: 'numeric' };
     return date.toLocaleDateString('id-ID', options);
+}
+
+// Escape helper untuk mencegah HTML/script injection saat render modal
+function escapeHtml(value) {
+    const stringValue = value === null || value === undefined ? '' : String(value);
+    return stringValue
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 // Event listeners

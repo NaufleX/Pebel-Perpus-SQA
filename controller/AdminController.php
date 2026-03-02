@@ -838,7 +838,6 @@ class AdminController
         // ========== PAGINATION SETUP ==========
         $perPage = 10;
         $currentPage = isset($_GET['pg']) ? max(1, (int)$_GET['pg']) : 1;
-        $offset = ($currentPage - 1) * $perPage;
         
         // Ambil filter dari GET parameters
         $filters = [
@@ -848,12 +847,19 @@ class AdminController
             'status' => $_GET['status'] ?? 'all'
         ];
         
-        // Fetch data booking dengan filter dan pagination
-        $bookings = $bookingListModel->filterWithPagination($filters, $perPage, $offset);
-        
         // Get total count for pagination
         $totalRecords = $bookingListModel->countFiltered($filters);
-        $totalPages = ceil($totalRecords / $perPage);
+        $totalPages = max(1, (int) ceil($totalRecords / $perPage));
+
+        // Clamp out-of-range page to avoid empty table with invalid range info
+        if ($currentPage > $totalPages) {
+            $currentPage = $totalPages;
+        }
+
+        $offset = ($currentPage - 1) * $perPage;
+
+        // Fetch data booking dengan filter dan pagination
+        $bookings = $bookingListModel->filterWithPagination($filters, $perPage, $offset);
         
         // Ambil list ruangan untuk dropdown
         $ruanganList = $bookingListModel->getRuanganList();
@@ -1694,6 +1700,7 @@ class AdminController
         
         $today = date('Y-m-d');
         $bookingDate = date('Y-m-d', strtotime($booking['tanggal_schedule']));
+        $bookingStatus = strtoupper((string) ($booking['nama_status'] ?? ''));
         
         if ($today !== $bookingDate) {
             $formattedDate = date('d F Y', strtotime($booking['tanggal_schedule']));
@@ -1701,12 +1708,18 @@ class AdminController
             echo "<script>alert('$msg'); window.location.href='index.php?page=admin&action=booking_list';</script>";
             exit;
         }
+
+        if ($bookingStatus !== 'AKTIF') {
+            echo "<script>alert('Check-in hanya dapat dilakukan untuk booking berstatus AKTIF'); window.location.href='index.php?page=admin&action=booking_list';</script>";
+            exit;
+        }
         
-        if ($bookingListModel->adminCheckInAnggota($idBooking, $nomorInduk)) {
+        $affectedRows = $bookingListModel->adminCheckInAnggota($idBooking, $nomorInduk);
+        if ($affectedRows > 0) {
             $message = "✅ Check-in berhasil!\\n\\n📱 Pemberitahuan untuk User:\\nUser yang di-check-in harus REFRESH halaman dashboard mereka untuk mengaktifkan tombol Selesai.";
             echo "<script>alert('" . $message . "'); window.location.href='index.php?page=admin&action=booking_list';</script>";
         } else {
-            echo "<script>alert('❌ Check-in gagal'); window.location.href='index.php?page=admin&action=booking_list';</script>";
+            echo "<script>alert('❌ Check-in gagal: anggota tidak ditemukan atau sudah check-in'); window.location.href='index.php?page=admin&action=booking_list';</script>";
         }
         exit;
     }
@@ -1739,6 +1752,7 @@ class AdminController
         
         $today = date('Y-m-d');
         $bookingDate = date('Y-m-d', strtotime($booking['tanggal_schedule']));
+        $bookingStatus = strtoupper((string) ($booking['nama_status'] ?? ''));
         
         if ($today !== $bookingDate) {
             $formattedDate = date('d F Y', strtotime($booking['tanggal_schedule']));
@@ -1746,12 +1760,18 @@ class AdminController
             echo "<script>alert('$msg'); window.location.href='index.php?page=admin&action=booking_list';</script>";
             exit;
         }
+
+        if ($bookingStatus !== 'AKTIF') {
+            echo "<script>alert('Check-in hanya dapat dilakukan untuk booking berstatus AKTIF'); window.location.href='index.php?page=admin&action=booking_list';</script>";
+            exit;
+        }
         
-        if ($bookingListModel->adminCheckInAll($idBooking)) {
+        $affectedRows = $bookingListModel->adminCheckInAll($idBooking);
+        if ($affectedRows > 0) {
             $message = "✅ Semua anggota berhasil di-check-in!\\n\\n📱 Pemberitahuan untuk User:\\nUser yang di-check-in harus REFRESH halaman dashboard mereka untuk mengaktifkan tombol Selesai.\\n\\nCara refresh: Tekan F5 atau Ctrl+R";
             echo "<script>alert('" . $message . "'); window.location.href='index.php?page=admin&action=booking_list';</script>";
         } else {
-            echo "<script>alert('❌ Check-in gagal'); window.location.href='index.php?page=admin&action=booking_list';</script>";
+            echo "<script>alert('ℹ️ Tidak ada anggota yang perlu di-check-in.'); window.location.href='index.php?page=admin&action=booking_list';</script>";
         }
         exit;
     }
