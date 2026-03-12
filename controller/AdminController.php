@@ -1810,14 +1810,26 @@ class AdminController
             exit;
         }
 
-        $hari = $_POST['hari'] ?? '';
-        $jamBuka = $_POST['jam_buka'] ?? '';
-        $jamTutup = $_POST['jam_tutup'] ?? '';
-        $isAktif = (int) ($_POST['is_aktif'] ?? 1);
+        $hari = trim((string) ($_POST['hari'] ?? ''));
+        $jamBuka = trim((string) ($_POST['jam_buka'] ?? ''));
+        $jamTutup = trim((string) ($_POST['jam_tutup'] ?? ''));
+        $isAktifRaw = $_POST['is_aktif'] ?? null;
 
         // Validasi input
         if (empty($hari) || empty($jamBuka) || empty($jamTutup)) {
             echo "<script>alert('Semua field wajib diisi!'); window.location.href='index.php?page=admin&action=pengaturan';</script>";
+            exit;
+        }
+
+        if (!in_array($isAktifRaw, ['0', '1', 0, 1], true)) {
+            echo "<script>alert('Status operasional tidak valid!'); window.location.href='index.php?page=admin&action=pengaturan';</script>";
+            exit;
+        }
+        $isAktif = (int) $isAktifRaw;
+
+        $hariValid = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+        if (!in_array($hari, $hariValid, true)) {
+            echo "<script>alert('Hari tidak valid!'); window.location.href='index.php?page=admin&action=pengaturan';</script>";
             exit;
         }
 

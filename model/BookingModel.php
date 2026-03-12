@@ -123,11 +123,16 @@ class BookingModel
             // Insert ketua sebagai anggota pertama
             $this->addAnggota($idBooking, $nomorIndukKetua, true);
             
-            // Insert anggota lainnya
+            // Insert anggota lainnya (abaikan ketua dan duplikat NIM)
+            $seenNomorInduk = [$nomorIndukKetua => true];
             foreach ($anggota as $member) {
-                if (!empty($member['nomor_induk'])) {
-                    $this->addAnggota($idBooking, $member['nomor_induk'], false);
+                $memberNomorInduk = trim((string) ($member['nomor_induk'] ?? ''));
+                if ($memberNomorInduk === '' || isset($seenNomorInduk[$memberNomorInduk])) {
+                    continue;
                 }
+
+                $seenNomorInduk[$memberNomorInduk] = true;
+                $this->addAnggota($idBooking, $memberNomorInduk, false);
             }
             
             $this->pdo->commit();

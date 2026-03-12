@@ -242,6 +242,62 @@ class BookingController
         require __DIR__ . '/../view/booking/index.php';
     }
 
+    /**
+     * Validasi pengaturan sistem (hari libur + waktu operasi).
+     * Dipakai untuk booking baru dan reschedule agar rules konsisten.
+     */
+    private function validateOperationalBookingRules(string $tanggal, string $waktuMulai, string $waktuSelesai, string $redirectUrl): void
+    {
+        // 1. Cek hari libur
+        $hariLiburCheck = $this->pengaturanModel->validateHariLibur($tanggal);
+        if (!$hariLiburCheck['allowed']) {
+            $msg = str_replace(['\\', "'", "\n", "\r"], ['\\\\', "\\'", '\\n', ''], $hariLiburCheck['message']);
+            echo "<script>alert('" . $msg . "'); window.location.href='" . $redirectUrl . "';</script>";
+            exit;
+        }
+
+        // 2. Cek waktu operasi berdasarkan hari dari tanggal booking.
+        $hariIndonesia = $this->getHariIndonesiaByTanggal($tanggal);
+        if ($hariIndonesia === null) {
+            echo "<script>alert('Format tanggal tidak valid'); window.location.href='" . $redirectUrl . "';</script>";
+            exit;
+        }
+
+        $waktuOpCheck = $this->pengaturanModel->validateWaktuOperasi($hariIndonesia, $waktuMulai, $waktuSelesai);
+        if (!$waktuOpCheck['allowed']) {
+            $msg = str_replace(['\\', "'", "\n", "\r"], ['\\\\', "\\'", '\\n', ''], $waktuOpCheck['message']);
+            echo "<script>alert('" . $msg . "'); window.location.href='" . $redirectUrl . "';</script>";
+            exit;
+        }
+    }
+
+    private function getHariIndonesiaByTanggal(string $tanggal): ?string
+    {
+        $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', trim($tanggal));
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (!$parsedDate instanceof DateTimeImmutable) {
+            return null;
+        }
+
+        if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+            return null;
+        }
+
+        $hariMap = [
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+            7 => 'Minggu'
+        ];
+
+        $hariIndex = (int) $parsedDate->format('N');
+        return $hariMap[$hariIndex] ?? null;
+    }
+
     public function buat_booking(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -308,33 +364,12 @@ class BookingController
         }
 
         // VALIDASI PENGATURAN SISTEM (Waktu Operasi & Hari Libur)
-        // 1. Cek hari libur
-        $hariLiburCheck = $this->pengaturanModel->validateHariLibur($tanggal);
-        if (!$hariLiburCheck['allowed']) {
-            $msg = str_replace(['\\', "'", "\n", "\r"], ['\\\\', "\\'", '\\n', ''], $hariLiburCheck['message']);
-            echo "<script>alert('" . $msg . "'); window.location.href='index.php?page=booking&room=" . $id_ruangan . "';</script>";
-            exit;
-        }
-
-        // 2. Cek waktu operasi (hari dalam seminggu + jam operasional)
-        $hari_mapping = [
-            'Sunday' => 'Minggu',
-            'Monday' => 'Senin',
-            'Tuesday' => 'Selasa',
-            'Wednesday' => 'Rabu',
-            'Thursday' => 'Kamis',
-            'Friday' => 'Jumat',
-            'Saturday' => 'Sabtu'
-        ];
-        $hari_inggris = date('l', strtotime($tanggal));
-        $hari_indonesia = $hari_mapping[$hari_inggris];
-
-        $waktuOpCheck = $this->pengaturanModel->validateWaktuOperasi($hari_indonesia, $waktu_mulai, $waktu_selesai);
-        if (!$waktuOpCheck['allowed']) {
-            $msg = str_replace(['\\', "'", "\n", "\r"], ['\\\\', "\\'", '\\n', ''], $waktuOpCheck['message']);
-            echo "<script>alert('" . $msg . "'); window.location.href='index.php?page=booking&room=" . $id_ruangan . "';</script>";
-            exit;
-        }
+        $this->validateOperationalBookingRules(
+            $tanggal,
+            $waktu_mulai,
+            $waktu_selesai,
+            'index.php?page=booking&room=' . $id_ruangan
+        );
 
         // Validasi ruangan
         $ruangan = $this->ruanganModel->getById($id_ruangan);
@@ -368,11 +403,27 @@ class BookingController
         // Validasi kapasitas (ketua + anggota)
         $total_peserta = 1; // ketua
         $valid_anggota = [];
+        $seen_nomor_induk = [$nomor_induk => true];
+
         foreach ($anggota as $member) {
-            if (!empty($member['nomor_induk']) && !empty($member['nama'])) {
-                $valid_anggota[] = $member;
-                $total_peserta++;
+            $member_nomor_induk = trim((string) ($member['nomor_induk'] ?? ''));
+            $member_nama = trim((string) ($member['nama'] ?? ''));
+
+            if ($member_nomor_induk === '' || $member_nama === '') {
+                continue;
             }
+
+            // Abaikan jika sama dengan ketua atau duplikat anggota lain.
+            if (isset($seen_nomor_induk[$member_nomor_induk])) {
+                continue;
+            }
+
+            $seen_nomor_induk[$member_nomor_induk] = true;
+            $valid_anggota[] = [
+                'nomor_induk' => $member_nomor_induk,
+                'nama' => $member_nama
+            ];
+            $total_peserta++;
         }
 
         if ($total_peserta < $ruangan['minimal_kapasitas_ruangan'] || $total_peserta > $ruangan['maksimal_kapasitas_ruangan']) {
@@ -645,6 +696,14 @@ class BookingController
                 exit;
             }
 
+            // Validasi pengaturan sistem saat reschedule juga harus dipatuhi.
+            $this->validateOperationalBookingRules(
+                $tanggal_baru,
+                $waktu_mulai_baru,
+                $waktu_selesai_baru,
+                'index.php?page=booking&action=reschedule&id=' . $id_booking
+            );
+
             // Cek bentrok waktu
             if (!$this->scheduleModel->isTimeSlotAvailable($booking['id_ruangan'], $tanggal_baru, $waktu_mulai_baru, $waktu_selesai_baru, $id_booking)) {
                 echo "<script>alert('Waktu yang dipilih bentrok dengan jadwal lain'); window.location.href='index.php?page=booking&action=reschedule&id=" . $id_booking . "';</script>";
@@ -712,10 +771,16 @@ class BookingController
             exit;
         }
 
-        $nomor_induk = $_GET['nim'] ?? '';
+        $nomor_induk = trim((string) ($_GET['nim'] ?? ''));
 
         if (empty($nomor_induk)) {
             echo json_encode(['success' => false, 'message' => 'NIM/NIP required']);
+            exit;
+        }
+
+        // Ketua tidak boleh ditambahkan sebagai anggota booking.
+        if (isset($_SESSION['user']['nomor_induk']) && $nomor_induk === $_SESSION['user']['nomor_induk']) {
+            echo json_encode(['success' => false, 'message' => 'NIM ketua tidak dapat ditambahkan sebagai anggota']);
             exit;
         }
 

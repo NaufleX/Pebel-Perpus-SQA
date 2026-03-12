@@ -485,7 +485,7 @@ require __DIR__ . '/../components/head.php';
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
                         <div class="flex items-center gap-4">
                             <label class="flex items-center cursor-pointer">
-                                <input type="radio" name="is_aktif" value="1" id="edit-status-buka" class="w-4 h-4 text-green-600">
+                                <input type="radio" name="is_aktif" value="1" id="edit-status-buka" class="w-4 h-4 text-green-600" required>
                                 <span class="ml-2 text-sm font-medium text-gray-700">Buka</span>
                             </label>
                             <label class="flex items-center cursor-pointer">

@@ -133,8 +133,9 @@ class PengaturanModel
      */
     public function getWaktuOperasiByHari(string $hari): array|false
     {
+        $hari = $this->normalizeHariName($hari);
         $stmt = $this->pdo->prepare("
-            SELECT * FROM waktu_operasi WHERE hari = ?
+            SELECT * FROM waktu_operasi WHERE TRIM(hari) = ? LIMIT 1
         ");
         $stmt->execute([$hari]);
         return $stmt->fetch();
@@ -173,32 +174,46 @@ class PengaturanModel
      */
     public function validateWaktuOperasi(string $hari, string $waktuMulai, string $waktuSelesai): array
     {
+        $hari = $this->normalizeHariName($hari);
+        $waktuMulai = $this->normalizeTime($waktuMulai);
+        $waktuSelesai = $this->normalizeTime($waktuSelesai);
+
+        if ($waktuMulai === null || $waktuSelesai === null) {
+            return ['allowed' => false, 'message' => 'Format waktu tidak valid'];
+        }
+
         $waktuOp = $this->getWaktuOperasiByHari($hari);
         
         if (!$waktuOp) {
             return ['allowed' => false, 'message' => 'Data waktu operasi tidak ditemukan'];
         }
 
-        if ($waktuOp['is_aktif'] == 0) {
+        if ((int) ($waktuOp['is_aktif'] ?? 0) !== 1) {
             return ['allowed' => false, 'message' => "Perpustakaan tutup pada hari {$hari}"];
         }
 
-        // Normalize time format to HH:MM:SS for comparison
-        $waktuMulai = strlen($waktuMulai) == 5 ? $waktuMulai . ':00' : $waktuMulai;
-        $waktuSelesai = strlen($waktuSelesai) == 5 ? $waktuSelesai . ':00' : $waktuSelesai;
+        $jamBuka = $this->normalizeTime((string) ($waktuOp['jam_buka'] ?? ''));
+        $jamTutup = $this->normalizeTime((string) ($waktuOp['jam_tutup'] ?? ''));
+        if ($jamBuka === null || $jamTutup === null) {
+            return ['allowed' => false, 'message' => 'Data jam operasional tidak valid'];
+        }
 
-        // CRITICAL FIX: Check BOTH start and end time are within operational hours
-        if ($waktuMulai < $waktuOp['jam_buka']) {
+        $waktuMulaiDetik = $this->timeToSeconds($waktuMulai);
+        $waktuSelesaiDetik = $this->timeToSeconds($waktuSelesai);
+        $jamBukaDetik = $this->timeToSeconds($jamBuka);
+        $jamTutupDetik = $this->timeToSeconds($jamTutup);
+
+        if ($waktuMulaiDetik < $jamBukaDetik) {
             return [
                 'allowed' => false,
-                'message' => "Waktu mulai ({$waktuMulai}) sebelum jam buka ({$waktuOp['jam_buka']}). Perpustakaan buka pukul {$waktuOp['jam_buka']} - {$waktuOp['jam_tutup']}"
+                'message' => "Waktu mulai ({$waktuMulai}) sebelum jam buka ({$jamBuka}). Perpustakaan buka pukul {$jamBuka} - {$jamTutup}"
             ];
         }
 
-        if ($waktuSelesai > $waktuOp['jam_tutup']) {
+        if ($waktuSelesaiDetik > $jamTutupDetik) {
             return [
                 'allowed' => false, 
-                'message' => "Waktu selesai ({$waktuSelesai}) melebihi jam tutup ({$waktuOp['jam_tutup']}). Perpustakaan tutup pukul {$waktuOp['jam_tutup']}"
+                'message' => "Waktu selesai ({$waktuSelesai}) melebihi jam tutup ({$jamTutup}). Perpustakaan tutup pukul {$jamTutup}"
             ];
         }
 
@@ -259,7 +274,12 @@ class PengaturanModel
      */
     public function isHariLibur(string $tanggal): bool
     {
-        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM hari_libur WHERE tanggal = ?");
+        $tanggal = $this->normalizeDate($tanggal);
+        if ($tanggal === null) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM hari_libur WHERE DATE(tanggal) = ?");
         $stmt->execute([$tanggal]);
         return $stmt->fetchColumn() > 0;
     }
@@ -271,7 +291,12 @@ class PengaturanModel
      */
     public function getHariLiburByDate(string $tanggal): array|false
     {
-        $stmt = $this->pdo->prepare("SELECT * FROM hari_libur WHERE tanggal = ?");
+        $tanggal = $this->normalizeDate($tanggal);
+        if ($tanggal === null) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare("SELECT * FROM hari_libur WHERE DATE(tanggal) = ? LIMIT 1");
         $stmt->execute([$tanggal]);
         return $stmt->fetch();
     }
@@ -350,6 +375,11 @@ class PengaturanModel
      */
     public function validateHariLibur(string $tanggal): array
     {
+        $tanggal = $this->normalizeDate($tanggal);
+        if ($tanggal === null) {
+            return ['allowed' => false, 'message' => 'Format tanggal tidak valid'];
+        }
+
         $hariLibur = $this->getHariLiburByDate($tanggal);
         
         if ($hariLibur) {
@@ -360,5 +390,64 @@ class PengaturanModel
         }
 
         return ['allowed' => true, 'message' => 'OK'];
+    }
+
+    private function normalizeHariName(string $hari): string
+    {
+        $hari = trim($hari);
+        if ($hari === '') {
+            return $hari;
+        }
+
+        return ucfirst(strtolower($hari));
+    }
+
+    private function normalizeTime(string $waktu): ?string
+    {
+        $waktu = trim($waktu);
+        if ($waktu === '') {
+            return null;
+        }
+
+        foreach (['H:i:s', 'H:i'] as $format) {
+            $parsed = DateTimeImmutable::createFromFormat($format, $waktu);
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($parsed instanceof DateTimeImmutable && $this->isDateTimeParseClean($errors)) {
+                return $parsed->format('H:i:s');
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeDate(string $tanggal): ?string
+    {
+        $tanggal = trim($tanggal);
+        if ($tanggal === '') {
+            return null;
+        }
+
+        $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $tanggal);
+        $errors = DateTimeImmutable::getLastErrors();
+        if (!$parsed instanceof DateTimeImmutable || !$this->isDateTimeParseClean($errors)) {
+            return null;
+        }
+
+        return $parsed->format('Y-m-d');
+    }
+
+    private function isDateTimeParseClean(array|false $errors): bool
+    {
+        if ($errors === false) {
+            return true;
+        }
+
+        return $errors['warning_count'] === 0 && $errors['error_count'] === 0;
+    }
+
+    private function timeToSeconds(string $waktu): int
+    {
+        [$jam, $menit, $detik] = array_map('intval', explode(':', $waktu));
+        return ($jam * 3600) + ($menit * 60) + $detik;
     }
 }
