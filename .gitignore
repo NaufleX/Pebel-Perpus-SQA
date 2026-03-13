@@ -150,3 +150,5 @@ config/koneksi.php
 #temp folder
 /temp
 .git.zip
+
+SoftwareQualityAssurance/
