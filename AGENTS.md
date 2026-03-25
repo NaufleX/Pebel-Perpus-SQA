@@ -23,7 +23,9 @@ This is the root folder of **BookEZ (PBL-Perpustakaan)**, a PHP-based MVC web ap
 
 ## Sub-folders
 
-- **assets/**: Client-side static resources including JavaScript files for admin UI interactions, authentication, and booking check-in workflows, as well as CSS assets built with Tailwind CSS.
+- **assets/**: Client-side static resources including JavaScript files for admin UI interactions, authentication, and booking check-in workflows, bundled CAPTCHA font assets, as well as CSS assets built with Tailwind CSS.
+
+- **assets/fonts/**: Bundled font assets used by the server-rendered CAPTCHA endpoint so distorted glyphs render consistently across environments.
 
 - **config/**: Infrastructure configuration files for email settings and database connectivity (with an example/template connection file).
 

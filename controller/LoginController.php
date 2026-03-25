@@ -25,7 +25,7 @@
  * 
  * LOGIN FLOW:
  * 1. User enters email (NOT username) + password + captcha
- * 2. Validate captcha (case-insensitive, stored in $_SESSION['code'])
+ * 2. Validate a one-time captcha challenge stored in session
  * 3. Validate email format dan PNJ domain
  * 4. Authenticate via AkunModel::loginByEmail()
  * 5. Check account status (must be 'Aktif')
@@ -48,7 +48,7 @@
  * 11. Clear reset session variables
  * 
  * SECURITY FEATURES:
- * - CAPTCHA: Case-insensitive validation (strcasecmp)
+ * - CAPTCHA: Uppercase normalization, expiry checks, and one-time validation
  * - EMAIL DOMAIN: Strict PNJ validation (@stu.pnj.ac.id or @*.pnj.ac.id)
  * - OTP: 6-digit random, 5-minute expiration
  * - PASSWORD: Minimum 8 characters (enforced)
@@ -122,6 +122,26 @@ class LoginController
         require __DIR__ . '/../view/login.php';
     }
 
+    private function consumeCaptchaChallenge(string $captchaInput): bool
+    {
+        $challenge = $_SESSION['captcha_challenge'] ?? null;
+        unset($_SESSION['captcha_challenge']);
+
+        if (!is_array($challenge)) {
+            return false;
+        }
+
+        $expectedCode = strtoupper(trim((string)($challenge['code'] ?? '')));
+        $expiresAt = (int)($challenge['expires_at'] ?? 0);
+        $normalizedInput = strtoupper(trim($captchaInput));
+
+        if ($normalizedInput === '' || $expectedCode === '' || $expiresAt < time()) {
+            return false;
+        }
+
+        return hash_equals($expectedCode, $normalizedInput);
+    }
+
     public function auth()
     {
         if (session_status() === PHP_SESSION_NONE) {
@@ -134,8 +154,8 @@ class LoginController
         $captcha = trim($_POST['captcha'] ?? '');
 
         // Validasi captcha
-        if (empty($captcha) || !isset($_SESSION['code']) || strcasecmp($captcha, $_SESSION['code']) !== 0) {
-            echo "<script>alert('Captcha tidak valid'); window.location.href='index.php?page=login';</script>";
+        if (!$this->consumeCaptchaChallenge($captcha)) {
+            echo "<script>alert('Captcha salah atau kadaluarsa. Silakan muat ulang captcha.'); window.location.href='index.php?page=login';</script>";
             exit;
         }
 
@@ -183,10 +203,6 @@ class LoginController
             'foto_profil' => $akun['foto_profil'] ?? null,
             'validasi_mahasiswa' => $akun['validasi_mahasiswa'] ?? null
         ];
-
-        // Clear captcha code after successful login
-        unset($_SESSION['code']);
-
         // Redirect berdasarkan role
         if (in_array($akun['role'], ['Admin', 'Super Admin'])) {
             header('Location: index.php?page=admin&action=index');

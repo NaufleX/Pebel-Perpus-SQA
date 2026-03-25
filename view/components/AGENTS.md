@@ -2,7 +2,7 @@
 This `components` folder contains PHP view fragments used to assemble shared UI sections across the application. Based on the provided filenames, it covers common layout elements (`head`, `Footer`), admin navigation, authentication-related modals, CAPTCHA rendering, and pagination UI. These files appear to be reusable include-level building blocks rather than standalone pages. In the larger project, this folder likely supports consistent rendering and reduces duplication in page templates.
 
 ## Key Components
-- **captcha.php**: Intended to handle CAPTCHA-related UI/content for forms that require bot protection. No explicit function/class names were provided in the available code context, so no concrete symbols can be documented here.
+- **captcha.php**: Dynamic CAPTCHA image endpoint for login and registration forms. It generates a six-character PNG challenge with bundled TTF font rendering, stores the active challenge in `$_SESSION['captcha_challenge']`, and sends no-cache headers so refresh actions always issue a new one-time CAPTCHA.
 
 - **Footer.php**: Shared footer component for consistent page-ending markup and possibly common scripts/content placement. No explicit function/class names were provided in the available code context.
 

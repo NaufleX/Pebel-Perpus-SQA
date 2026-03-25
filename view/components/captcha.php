@@ -1,179 +1,175 @@
 <?php
 /**
- * ============================================================================
- * CAPTCHA.PHP - Dynamic CAPTCHA Image Generator
- * ============================================================================
- * 
- * Generates random 5-character CAPTCHA image untuk prevent automated submissions.
- * Serves sebagai both view component AND dynamic endpoint.
- * 
- * DUAL PURPOSE:
- * 1. DYNAMIC ENDPOINT: Accessed via <img loading="lazy" src="captcha.php">
- * 2. SESSION STORAGE: Stores code in $_SESSION['code'] untuk server-side validation
- * 
- * FEATURES:
- * 1. RANDOM CODE GENERATION
- *    - Function: acakCaptcha()
- *    - Length: 5 characters
- *    - Character set: a-z, A-Z (52 chars total)
- *    - Random selection: rand(0, 50) untuk each character
- *    - Returns: String (imploded array)
- * 
- * 2. IMAGE GENERATION (GD Library)
- *    - Dimensions: 173x50 pixels
- *    - Background: Blue (#165691 - RGB 22, 86, 165)
- *    - Text color: Light gray (#DFE6E9 - RGB 223, 230, 233)
- *    - Font: Built-in GD font #12
- *    - Position: 50px from left, 15px from top
- *    - Format: JPEG output
- * 
- * 3. SESSION MANAGEMENT
- *    - Starts session if not already started
- *    - Stores code in: $_SESSION['code']
- *    - Used for validation: Case-insensitive comparison
- *    - Regenerated on each request
- * 
- * 4. HTTP HEADERS
- *    - Content-Type: image/jpg
- *    - No cache headers (implicit - regenerates each time)
- *    - Direct image output (no HTML wrapper)
- * 
- * CODE GENERATION ALGORITHM:
- * 1. Define alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
- * 2. Calculate max index: strlen(alphabet) - 2 = 50
- * 3. Loop 5 times:
- *    - Generate random index: rand(0, 50)
- *    - Select character from alphabet
- *    - Append to array
- * 4. Implode array to string
- * 5. Return code
- * 
- * IMAGE GENERATION STEPS:
- * 1. imagecreatetruecolor(173, 50): Create blank image canvas
- * 2. imagecolorallocate(): Allocate colors (background + text)
- * 3. imagefill(): Fill canvas dengan background color
- * 4. imagestring(): Draw text on canvas
- *    - Parameters: image, font, x, y, text, color
- *    - Font #12: Medium-sized built-in font
- *    - Position: (50, 15) centers text roughly
- * 5. header('content-type: image/jpg'): Set MIME type
- * 6. imagejpeg($wh): Output image as JPEG
- * 7. imagedestroy($wh): Free memory
- * 
- * USAGE IN VIEWS:
- * ```php
- * <img loading="lazy" src="<?= $asset('view/components/captcha.php') ?>" 
- *      id="captchaImage" 
- *      alt="CAPTCHA" 
- *      class="w-[173px] h-[50px]" />
- * ```
- * 
- * REFRESH FUNCTIONALITY:
- * - JavaScript: assets/js/captcha.js
- * - Pattern: captchaImage.src = captchaUrl + '?r=' + Date.now();
- * - Cache-busting: Query parameter forces reload
- * - Each request generates new code AND image
- * 
- * VALIDATION PATTERN (Controller):
- * ```php
- * $userInput = $_POST['captcha'];
- * $sessionCode = $_SESSION['code'] ?? '';
- * if (strtolower($userInput) !== strtolower($sessionCode)) {
- *     // Invalid CAPTCHA
- * }
- * ```
- * 
- * SESSION LIFECYCLE:
- * 1. User loads page dengan CAPTCHA image
- * 2. captcha.php generates code + stores in session
- * 3. User sees image, types code
- * 4. Form submission sends user input
- * 5. Controller compares input dengan $_SESSION['code']
- * 6. Match: Proceed; Mismatch: Error
- * 
- * SECURITY CONSIDERATIONS:
- * - Case-insensitive: Easier for users, still prevents bots
- * - Random generation: Can't predict next code
- * - Session-based: Each user gets unique code
- * - Image output: Harder for OCR to read (simple protection)
- * - No reuse: New code generated on each image request
- * 
- * BROWSER BEHAVIOR:
- * - <img loading="lazy"> tag sends GET request to captcha.php
- * - PHP executes, generates image, outputs JPEG stream
- * - Browser renders image inline
- * - Refresh button/click triggers new GET request
- * 
- * GD LIBRARY REQUIREMENTS:
- * - PHP extension: gd
- * - Check: extension=gd in php.ini
- * - Functions used:
- *   * imagecreatetruecolor()
- *   * imagecolorallocate()
- *   * imagefill()
- *   * imagestring()
- *   * imagejpeg()
- *   * imagedestroy()
- * 
- * TROUBLESHOOTING:
- * - Black image: GD extension not loaded
- * - No image: Check file permissions
- * - Session issues: Ensure session_start() called
- * - Validation fails: Check case-insensitive comparison
- * 
- * INTEGRATION:
- * - Used in: login.php, register.php
- * - Refresh script: assets/js/captcha.js
- * - Validation: LoginController::auth(), RegisterController::submit()
- * 
- * IMPROVEMENT SUGGESTIONS:
- * - Add distortion for better security
- * - Use TTF fonts untuk better appearance
- * - Add noise/lines to prevent OCR
- * - Increase character count untuk stronger protection
- * - Add audio CAPTCHA alternative (accessibility)
- * 
- * @package BookEZ
- * @subpackage Views\Components
- * @version 1.0
+ * Dynamic CAPTCHA image endpoint for the authentication forms.
+ *
+ * Generates a six-character PNG CAPTCHA, stores the active challenge in the
+ * session, and returns a no-cache image response. The challenge is consumed by
+ * LoginController and RegisterController during form submission.
  */
-session_start();
-    function acakCaptcha()
-    {
-        $alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    //untuk menyatakan $pass sebagai array
-    $pass = array();
-
-    //masukkan -2 dalam string length
-    $panjangAlpha = strlen($alphabet) - 2;
-    for ($i = 0; $i < 5; $i++) {
-        $n = rand(0, $panjangAlpha);
-        $pass[] = $alphabet[$n];
-    }
-
-    //rubah array menjadi string
-    return implode($pass);
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
 }
 
-//untuk mengacak captcha
-$code = acakCaptcha();
-$_SESSION["code"] = $code;
+const CAPTCHA_WIDTH = 173;
+const CAPTCHA_HEIGHT = 50;
+const CAPTCHA_LENGTH = 6;
+const CAPTCHA_TTL_SECONDS = 180;
+const CAPTCHA_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-//lebar dan tinggi captcha
-$wh = imagecreatetruecolor(173, 50);
+/**
+ * @return string
+ */
+function generateCaptchaCode(int $length = CAPTCHA_LENGTH): string
+{
+    $code = '';
+    $maxIndex = strlen(CAPTCHA_CHARSET) - 1;
 
-//background color biru
-$bgc = imagecolorallocate($wh, 22, 86, 165);
+    for ($index = 0; $index < $length; $index++) {
+        $code .= CAPTCHA_CHARSET[random_int(0, $maxIndex)];
+    }
 
-//text color abu-abu
-$fc = imagecolorallocate($wh, 223, 230, 233);
+    return $code;
+}
 
-imagefill($wh, 0, 0, $bgc);
+/**
+ * @return string
+ */
+function getCaptchaFontPath(): string
+{
+    return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'fonts' . DIRECTORY_SEPARATOR . 'DejaVuSansMono-Bold.ttf';
+}
 
-//( $image , $fontsize , $string , $fontcolor )
-imagestring($wh, 12, 50, 15, $code, $fc);
+function sendCaptchaError(string $message, int $statusCode = 500): void
+{
+    http_response_code($statusCode);
+    header('Content-Type: text/plain; charset=UTF-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+    header('X-Content-Type-Options: nosniff');
+    echo $message;
+    exit;
+}
 
-header('content-type: image/jpg');
-imagejpeg($wh);
-imagedestroy($wh);
+/**
+ * @param resource $image
+ */
+function allocateColor($image, array $rgb, int $alpha = 0): int
+{
+    return imagecolorallocatealpha($image, $rgb[0], $rgb[1], $rgb[2], $alpha);
+}
+
+/**
+ * @param resource $image
+ */
+function drawNoiseLines($image, int $width, int $height): void
+{
+    for ($lineIndex = 0; $lineIndex < 2; $lineIndex++) {
+        $lineColor = allocateColor(
+            $image,
+            [random_int(80, 135), random_int(120, 165), random_int(160, 210)],
+            random_int(60, 90)
+        );
+
+        imagesetthickness($image, random_int(1, 2));
+        imageline(
+            $image,
+            random_int(0, 20),
+            random_int(8, $height - 8),
+            random_int($width - 20, $width),
+            random_int(8, $height - 8),
+            $lineColor
+        );
+    }
+
+    imagesetthickness($image, 1);
+}
+
+/**
+ * @param resource $image
+ */
+function drawNoiseDots($image, int $width, int $height): void
+{
+    $dotCount = random_int(35, 50);
+
+    for ($dotIndex = 0; $dotIndex < $dotCount; $dotIndex++) {
+        $dotColor = allocateColor(
+            $image,
+            [random_int(70, 160), random_int(110, 190), random_int(150, 220)],
+            random_int(70, 95)
+        );
+
+        imagesetpixel($image, random_int(0, $width - 1), random_int(0, $height - 1), $dotColor);
+    }
+}
+
+/**
+ * @param resource $image
+ */
+function drawCaptchaText($image, string $code, string $fontPath): void
+{
+    $x = 12;
+
+    foreach (str_split($code) as $character) {
+        $fontSize = random_int(18, 22);
+        $angle = random_int(-18, 18);
+        $baseline = random_int(34, 41);
+        $textColor = allocateColor(
+            $image,
+            [random_int(12, 45), random_int(70, 115), random_int(120, 170)]
+        );
+
+        $x += random_int(1, 3);
+        imagettftext($image, $fontSize, $angle, $x, $baseline, $textColor, $fontPath, $character);
+        $x += 22 + random_int(-1, 3);
+    }
+}
+
+if (!extension_loaded('gd') || !function_exists('imagecreatetruecolor') || !function_exists('imagettftext')) {
+    sendCaptchaError('GD library is not available for CAPTCHA rendering.');
+}
+
+$fontPath = getCaptchaFontPath();
+if (!is_file($fontPath) || !is_readable($fontPath)) {
+    sendCaptchaError('CAPTCHA font asset is missing.');
+}
+
+$image = imagecreatetruecolor(CAPTCHA_WIDTH, CAPTCHA_HEIGHT);
+if ($image === false) {
+    sendCaptchaError('Unable to initialize CAPTCHA image.');
+}
+
+imagealphablending($image, true);
+imagesavealpha($image, true);
+
+if (function_exists('imageantialias')) {
+    imageantialias($image, true);
+}
+
+$backgroundColor = allocateColor($image, [245, 249, 252]);
+$accentBandColor = allocateColor($image, [229, 239, 247]);
+imagefilledrectangle($image, 0, 0, CAPTCHA_WIDTH, CAPTCHA_HEIGHT, $backgroundColor);
+imagefilledrectangle($image, 0, 34, CAPTCHA_WIDTH, CAPTCHA_HEIGHT, $accentBandColor);
+
+$code = generateCaptchaCode();
+$issuedAt = time();
+
+$_SESSION['captcha_challenge'] = [
+    'code' => $code,
+    'issued_at' => $issuedAt,
+    'expires_at' => $issuedAt + CAPTCHA_TTL_SECONDS,
+];
+
+drawNoiseLines($image, CAPTCHA_WIDTH, CAPTCHA_HEIGHT);
+drawNoiseDots($image, CAPTCHA_WIDTH, CAPTCHA_HEIGHT);
+drawCaptchaText($image, $code, $fontPath);
+
+header('Content-Type: image/png');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+header('Expires: 0');
+header('X-Content-Type-Options: nosniff');
+
+imagepng($image);
+imagedestroy($image);

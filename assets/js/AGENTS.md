@@ -24,7 +24,7 @@ This folder contains all client-side JavaScript modules for the PBL-Perpustakaan
 
 - **laporan.js**: Reports page module with multi-period tab management. Implements `showTab()` / `gantiTabLaporan()` for switching between `harian`, `mingguan`, `bulanan`, and `tahunan` tabs, `setupFilterListeners()` for attaching `change` handlers to period-specific filter inputs (`#filter-tanggal`, `#filter-bulan`, `#filter-tahun-tahunan`, etc.), `applyFilter()` for constructing and navigating to filtered URLs, and `downloadLaporan()` for triggering export redirects.
 
-- **captcha.js**: IIFE module for CAPTCHA image refresh with cache-busting. The `refresh()` function extracts the base URL (stripping existing query params), appends `?r={timestamp}`, updates `img.src`, and stores the base in `data-src`. Attaches handlers to both `#captchaImage` (click) and `#refresh-captcha` (button click). Auto-refreshes on first load.
+- **captcha.js**: IIFE module for CAPTCHA image refresh with cache-busting. The `refresh()` function extracts the base URL (stripping existing query params), appends `?r={timestamp}`, updates `img.src`, clears `#captcha`, and stores the base in `data-src`. Attaches handlers to both `#captchaImage` (click) and `#refresh-captcha` (button click) without auto-refreshing on first load.
 
 - **main.js**: Currently an intentional empty placeholder for future global utilities. All page-specific logic is separated into dedicated modules; this file exists as an architectural anchor for truly cross-page functionality if needed.
 

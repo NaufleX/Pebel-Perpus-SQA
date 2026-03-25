@@ -48,7 +48,7 @@
  * - Directory creation: mkdir dengan mode 0755 if not exists
  * 
  * VALIDATION FLOW:
- * 1. CAPTCHA validation (case-insensitive)
+ * 1. CAPTCHA validation (uppercased one-time challenge with expiry)
  * 2. Required fields check (username, NIM, email, password)
  * 3. Email format validation (filter_var)
  * 4. Email domain validation (PNJ patterns)
@@ -82,7 +82,7 @@
  * 
  * SECURITY FEATURES:
  * - Password hashing via password_hash() (handled by AkunModel)
- * - CAPTCHA validation against session code
+ * - CAPTCHA validation against a session challenge with expiry
  * - File type validation via MIME type check
  * - SQL injection prevention (prepared statements in model)
  * - XSS prevention (addslashes for alert messages)
@@ -133,6 +133,26 @@ class RegisterController
         require __DIR__ . '/../view/register.php';
     }
 
+    private function consumeCaptchaChallenge(string $captchaInput): bool
+    {
+        $challenge = $_SESSION['captcha_challenge'] ?? null;
+        unset($_SESSION['captcha_challenge']);
+
+        if (!is_array($challenge)) {
+            return false;
+        }
+
+        $expectedCode = strtoupper(trim((string)($challenge['code'] ?? '')));
+        $expiresAt = (int)($challenge['expires_at'] ?? 0);
+        $normalizedInput = strtoupper(trim($captchaInput));
+
+        if ($normalizedInput === '' || $expectedCode === '' || $expiresAt < time()) {
+            return false;
+        }
+
+        return hash_equals($expectedCode, $normalizedInput);
+    }
+
     public function submit(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
@@ -148,14 +168,13 @@ class RegisterController
         $jurusan = isset($_POST['Jurusan']) ? trim((string)$_POST['Jurusan']) : null;
         $prodi = isset($_POST['Prodi']) ? trim((string)$_POST['Prodi']) : null;
         $captcha = isset($_POST['captcha']) ? trim((string)$_POST['captcha']) : '';
-        $captchaSession = isset($_SESSION['code']) ? (string)$_SESSION['code'] : '';
 
         // Array untuk menampung error
         $errors = [];
 
         // Validasi captcha
-        if ($captcha === '' || strcasecmp($captcha, $captchaSession) !== 0) {
-            $errors[] = 'Captcha tidak sesuai atau kosong.';
+        if (!$this->consumeCaptchaChallenge($captcha)) {
+            $errors[] = 'Captcha salah atau kadaluarsa. Silakan muat ulang captcha.';
         }
 
         // Validasi input wajib
@@ -278,9 +297,6 @@ class RegisterController
             );
 
             if ($success) {
-                // Clear captcha code
-                unset($_SESSION['code']);
-
                 echo "<script>alert('Registrasi berhasil! Akun Anda menunggu aktivasi oleh admin. Silakan login setelah akun diaktifkan.'); window.location.href='index.php?page=login';</script>";
                 exit;
             } else {
