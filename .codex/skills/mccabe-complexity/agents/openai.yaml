@@ -1,0 +1,4 @@
+interface:
+  display_name: "McCabe Complexity"
+  short_description: "Analyze McCabe complexity in BookEZ JS"
+  default_prompt: "Use $mccabe-complexity to analyze McCabe complexity for a BookEZ JavaScript file, feature slice, or assets/js repo summary."

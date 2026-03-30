@@ -19,6 +19,8 @@ This is the root folder of **BookEZ (PBL-Perpustakaan)**, a PHP-based MVC web ap
 
 - **.codex/skills/bookez-ez/SKILL.md**: Local repository skill configuration for deep BookEZ task execution. It is designed to trigger on explicit skill calls or `EZ:` prefixed requests and guides end-to-end analysis across MVC, assets, and documentation updates.
 
+- **.codex/skills/mccabe-complexity/SKILL.md**: Repo-local McCabe/cyclomatic complexity skill for JavaScript and TypeScript analysis. It provides BookEZ-ready commands for scanning `assets/js`, ships the bundled `mccabe-scan.js` analyzer, and documents repo-safe usage that excludes `.codex` from root-level hotspot summaries.
+
 - **favicon.ico**: The browser tab icon for the application.
 
 ## Sub-folders
@@ -50,6 +52,7 @@ This is the root folder of **BookEZ (PBL-Perpustakaan)**, a PHP-based MVC web ap
 - For data access and domain models: See [model/AGENTS.md](model/AGENTS.md)
 - For UI templates and page views: See [view/AGENTS.md](view/AGENTS.md)
 - For local project skill behavior: See [.codex/skills/bookez-ez/SKILL.md](.codex/skills/bookez-ez/SKILL.md)
+- For local JS/TS complexity analysis skill behavior: See [.codex/skills/mccabe-complexity/SKILL.md](.codex/skills/mccabe-complexity/SKILL.md)
 
 ## Related Folders/Files
 - **assets/css/input.css → assets/css/main.css**: Tailwind CSS build pipeline defined in `package.json`; the `build:css` and `watch:css` scripts transform the input CSS into the production stylesheet consumed by views.
