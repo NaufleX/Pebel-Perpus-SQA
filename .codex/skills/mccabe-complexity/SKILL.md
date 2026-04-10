@@ -23,7 +23,11 @@ In this BookEZ repo, the real application JS lives under `assets/js`. The skill 
    - `heuristic` and `unsupported` findings must stay visible as warnings/coverage only. They never enter aggregate math.
 3. Run the bundled scanner.
 4. Interpret the result using the McCabe method summary and decision rules references.
-5. If the request is broader than supported syntax, keep the report honest: surface the gaps, do not invent a canonical score.
+5. If the request targets a non-JS/TS file such as PHP, do not pretend the bundled scanner supports it.
+   - Say explicitly that scanner-native canonical scoring is unavailable for that syntax.
+   - Use a manual or token-aware fallback only when the user still needs a one-off report.
+   - Keep the fallback on the same disclosed decision-point rules and label the result as a language-specific adaptation, not scanner output.
+6. If the request is broader than supported syntax, keep the report honest: surface the gaps, do not invent a canonical score.
 
 For BookEZ:
 
@@ -60,6 +64,16 @@ Use this only when you intentionally want the whole repo's JS/TS surface. The sc
 ```powershell
 node .codex/skills/mccabe-complexity/scripts/mccabe-scan.js --scope repo --target . --format json
 ```
+
+## Unsupported Language Fallback
+
+When the user asks for McCabe on a target outside the scanner's supported JS/TS family, for example a PHP controller:
+
+- keep the source of truth clear: the bundled scanner is still JS/TS-only
+- reuse the references in `mccabe-method.md` and `decision-rules.md`
+- count decision points with a language-appropriate parser or token stream when possible
+- present the result as a manual/token-aware adaptation for that language
+- do not merge those fallback numbers into scanner-style repo/file aggregates as if they were canonical output from `mccabe-scan.js`
 
 ## Result Semantics
 
