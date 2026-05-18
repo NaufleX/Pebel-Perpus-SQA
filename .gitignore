@@ -153,3 +153,5 @@ config/koneksi.php
 
 SoftwareQualityAssurance/
 .omx/
+
+config/Koneks.infinityfree.php
