@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Binding form filter ke query SQL rekap laporan.</description>
+   <name>TC-INT-02_Form_Data_Binding_dan_Query_SQL</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>3cd508d4-9efb-47cf-a8f8-c152bb365b8b</testCaseGuid>
+</TestCaseEntity>

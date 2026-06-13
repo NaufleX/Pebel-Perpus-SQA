@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Sinkronisasi filter aktif dengan file export.</description>
+   <name>TC-INT-04_Sinkronisasi_Filter_dengan_File_Export</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>cc02d062-dac4-4202-a0f1-24ba2721f9a0</testCaseGuid>
+</TestCaseEntity>

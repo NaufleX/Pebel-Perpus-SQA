@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Memfilter laporan pada periode yang tidak memiliki data transaksi.</description>
+   <name>TC-FUNC-07_Empty_State</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>0afb8d09-3189-471d-ab31-1d5a68f3d0d4</testCaseGuid>
+</TestCaseEntity>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Proteksi keamanan role user reguler terhadap halaman laporan.</description>
+   <name>TC-INT-01_Proteksi_Keamanan_Role_dan_Router</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>eb03e3aa-98a3-4003-8a04-a9042de53b3c</testCaseGuid>
+</TestCaseEntity>

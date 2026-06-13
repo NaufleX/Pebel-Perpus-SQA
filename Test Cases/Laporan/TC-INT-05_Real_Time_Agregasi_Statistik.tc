@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Pembaruan kartu statistik ruang terfavorit setelah transaksi baru.</description>
+   <name>TC-INT-05_Real_Time_Agregasi_Statistik</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>5e0a5453-c013-40d8-b687-7f61d399855d</testCaseGuid>
+</TestCaseEntity>

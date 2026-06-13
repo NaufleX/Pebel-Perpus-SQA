@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Menyaring data laporan berdasarkan tanggal spesifik.</description>
+   <name>TC-FUNC-02_Filter_Harian</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>909fe779-227c-4d1e-b71d-0aa1dc4c9148</testCaseGuid>
+</TestCaseEntity>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Injeksi data statistik ke atribut HTML dan Chart.js.</description>
+   <name>TC-INT-03_Injeksi_Data_ke_Javascript_Chart</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>253158fe-5472-410b-b3d0-584ec5f35df4</testCaseGuid>
+</TestCaseEntity>

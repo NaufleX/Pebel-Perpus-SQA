@@ -155,3 +155,9 @@ SoftwareQualityAssurance/
 .omx/
 
 config/Koneks.infinityfree.php
+/bin/
+/Libs/
+/.settings/
+/.classpath
+.svn/
+.cache/

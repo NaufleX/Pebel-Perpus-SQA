@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Menampilkan konversi data total durasi menit peminjaman.</description>
+   <name>TC-FUNC-08_Durasi_Format</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>af07fd0e-e7f1-4078-8eba-11b52b246f38</testCaseGuid>
+</TestCaseEntity>

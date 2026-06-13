@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Memvalidasi visualisasi warna berdasarkan status booking.</description>
+   <name>TC-FUNC-09_Status_Badges</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>e8b8f6dd-faf2-4d3e-b47d-b4e9ae98d3e3</testCaseGuid>
+</TestCaseEntity>

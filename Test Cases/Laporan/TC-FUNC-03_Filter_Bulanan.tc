@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Menyaring data laporan berdasarkan bulan dan tahun.</description>
+   <name>TC-FUNC-03_Filter_Bulanan</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>66925cff-20c2-45a8-91b2-2e1bd11b8cae</testCaseGuid>
+</TestCaseEntity>

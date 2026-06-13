@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Berpindah antar tab laporan Harian, Bulanan, Tahunan.</description>
+   <name>TC-FUNC-05_Tab_Switching</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>547f1408-1d55-42d1-a935-b6ceb2537a86</testCaseGuid>
+</TestCaseEntity>

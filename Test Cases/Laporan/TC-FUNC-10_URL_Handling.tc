@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Mengisi parameter tanggal tidak valid secara manual pada URL.</description>
+   <name>TC-FUNC-10_URL_Handling</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>35e976fc-c14b-4c5f-afe6-a639e39355ac</testCaseGuid>
+</TestCaseEntity>

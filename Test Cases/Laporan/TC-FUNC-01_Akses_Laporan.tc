@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Akses halaman laporan dengan role Admin atau Super Admin.</description>
+   <name>TC-FUNC-01_Akses_Laporan</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>9e2ea8cd-d60c-42ed-a1e3-c74643391e7a</testCaseGuid>
+</TestCaseEntity>

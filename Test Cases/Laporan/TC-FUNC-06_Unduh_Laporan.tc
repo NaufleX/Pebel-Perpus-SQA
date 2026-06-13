@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Mengeksekusi fungsi unduh/ekspor laporan ke spreadsheet.</description>
+   <name>TC-FUNC-06_Unduh_Laporan</name>
+   <tag>GenAI</tag>
+   <comment></comment>
+   <origin>STUDIOASSIST</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>52820cbd-e840-4815-9e5b-69796888d343</testCaseGuid>
+</TestCaseEntity>
